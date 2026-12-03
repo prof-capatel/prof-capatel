@@ -100,11 +100,11 @@ class TestCorporateCheckinCheckout(unittest.TestCase):
         self.assertEqual(res_def.status_code, 200)
         self.assertEqual(res_def.json().get("redirect_url"), "/login/default")
 
-        # 4. Anonymous / Unspecified logout -> /login
+        # 4. Anonymous / Unspecified logout -> /saas
         client_anon = TestClient(app)
         res_anon = client_anon.post("/api/v1/auth/logout")
         self.assertEqual(res_anon.status_code, 200)
-        self.assertEqual(res_anon.json().get("redirect_url"), "/login")
+        self.assertEqual(res_anon.json().get("redirect_url"), "/saas")
 
     def test_corporate_checkin_and_checkout_lifecycle(self):
         """Verify full Check-In, Cooldown rejection, Check-Out, and duration calculation for corporate tenants."""

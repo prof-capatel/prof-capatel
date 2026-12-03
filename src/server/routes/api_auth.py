@@ -784,12 +784,12 @@ def logout(
     """
     Logs out user by clearing session cookies and returning the tenant-scoped redirect URL.
     - Super Admin -> /super-admin/login
-    - Organization User -> /portal/{tenant_slug}
-    - Fallback -> /login
+    - Organization User -> /login/{tenant_slug}
+    - Fallback -> /saas
     """
     active_role = request.cookies.get("active_role", "").strip().upper()
     active_tenant_id_str = request.cookies.get("active_tenant_id", "").strip()
-    redirect_url = "/login"
+    redirect_url = "/saas"
 
     # Also check JWT payload if cookie wasn't present
     auth_token = request.cookies.get("access_token")

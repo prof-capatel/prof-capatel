@@ -14,6 +14,7 @@ from src.services.attendance_service import AttendanceService
 from src.server.routes.api_demo import DemoVerifyRequest, _generate_clean_slug
 from src.server.routes.api_demo import _OTP_STORE, verify_otp_and_provision
 import time
+from unittest.mock import patch
 from src.utils.timezone import get_ist_now
 
 
@@ -255,6 +256,72 @@ class TestCleanProvisionAndMultiPunchSequence(unittest.TestCase):
         MockPayload.punch_type = "AUTO"
         r2 = service.process_manual_override(tenant, MockPayload)
         self.assertEqual(r2.get("punch_type"), "CHECK_OUT")
+
+    @patch("src.utils.email.send_email", return_value=True)
+    def test_demo_email_template_and_admin_login_logout_routing(self, mock_send_email):
+        """Verify demo welcome email uses /login/<slug>, removes button & quick-start guide, updates terminology, and logout uses /login/<slug> or /saas."""
+        test_email = "cleandemo_email_test@curiosityhub.co.in"
+        test_company = "Naroda Demo Works"
+
+        _OTP_STORE[test_email] = {
+            "otp_hash": hash_password("777666"),
+            "created_at": time.time(),
+            "name": "Demo Admin",
+            "company_name": test_company,
+            "mobile": "9876500111",
+            "attempts": 0,
+        }
+
+        res = self.client.post("/api/v1/demo/verify-and-provision", json={"email": test_email, "otp": "777666"})
+        self.assertEqual(res.status_code, 200, f"Demo provisioning failed: {res.text}")
+        data = res.json()
+        tenant_slug = data["tenant"]["slug"]
+        tenant_id = data["tenant"]["id"]
+
+        # Response includes credential login_url
+        self.assertEqual(data.get("login_url"), f"/login/{tenant_slug}")
+
+        # Verify send_email was called with rendered welcome email
+        self.assertTrue(mock_send_email.called)
+        _, _, html_body, text_body = mock_send_email.call_args[0]
+
+        # 1. Credential login URL instead of /portal/<slug>
+        self.assertIn(f"/login/{tenant_slug}", html_body)
+        self.assertIn(f"/login/{tenant_slug}", text_body)
+        self.assertNotIn(f"/portal/{tenant_slug}", html_body)
+        self.assertNotIn(f"/portal/{tenant_slug}", text_body)
+
+        # 2. Label updated to Admin Login URL
+        self.assertIn("Admin Login URL:", html_body)
+        self.assertIn("Admin Login URL:", text_body)
+
+        # 3. Removed CTA button & Quick-Start Guide
+        self.assertNotIn("Open Your Admin Dashboard", html_body)
+        self.assertNotIn("Quick-Start Guide", html_body)
+
+        # 4. Terminology updated
+        self.assertIn("payroll management system", html_body)
+        self.assertNotIn("Indian statutory", html_body)
+
+        # 5. Tenant Admin logout -> /login/<tenant_slug>; unauthenticated/unresolved -> /saas
+        admin_logout_res = self.client.post(
+            "/api/v1/auth/logout",
+            cookies={"active_role": "TENANT_ADMIN", "active_tenant_id": str(tenant_id)},
+        )
+        self.assertEqual(admin_logout_res.status_code, 200)
+        self.assertEqual(admin_logout_res.json().get("redirect_url"), f"/login/{tenant_slug}")
+
+        anon_client = TestClient(app)
+        anon_logout_res = anon_client.post("/api/v1/auth/logout")
+        self.assertEqual(anon_logout_res.status_code, 200)
+        self.assertEqual(anon_logout_res.json().get("redirect_url"), "/saas")
+
+        # 6. Unauthenticated /leave-management redirects to credential login (not /portal/)
+        lm_res = anon_client.get("/leave-management", follow_redirects=False)
+        self.assertEqual(lm_res.status_code, 303)
+        location = lm_res.headers.get("location", "")
+        self.assertTrue(location.startswith("/login/") or location == "/saas", f"Unexpected redirect location: {location}")
+        self.assertNotIn("/portal/", location)
 
 
 if __name__ == "__main__":

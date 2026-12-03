@@ -324,10 +324,10 @@ def verify_otp_and_provision(
     # Clear OTP entry from cache
     _OTP_STORE.pop(clean_email, None)
 
-    # 6. Generate Portal URLs
+    # 6. Generate Credential-Based Admin Login URL
     base_host = request.headers.get("host") or "localhost:8000"
     scheme = "https" if "curiosityhub.co.in" in base_host else request.url.scheme
-    portal_direct_url = f"{scheme}://{base_host}/portal/{new_tenant.slug}"
+    admin_login_url = f"{scheme}://{base_host}/login/{new_tenant.slug}"
     expires_str = expires_at.strftime("%d-%b-%Y %I:%M %p IST")
 
     # 7. Dispatch Welcome Credentials Email
@@ -336,7 +336,7 @@ def verify_otp_and_provision(
             to_email=clean_email,
             recipient_name=name,
             company_name=company_name,
-            portal_url=portal_direct_url,
+            portal_url=admin_login_url,
             username=admin_username,
             password=raw_admin_password,
             expires_at_str=expires_str,
@@ -370,6 +370,7 @@ def verify_otp_and_provision(
             "username": admin_username,
             "password": raw_admin_password,
         },
+        "login_url": f"/login/{new_tenant.slug}",
         "portal_url": f"/portal/{new_tenant.slug}",
         "redirect_url": "/dashboard",
     }

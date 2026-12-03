@@ -190,7 +190,7 @@ def send_demo_welcome_email(
     password: str,
     expires_at_str: str,
 ) -> bool:
-    """Dispatches onboarding welcome email with direct portal link and admin credentials."""
+    """Dispatches onboarding welcome email with direct admin login link and credentials."""
     subject = f"Welcome to Curiosity HUB! Your Free Demo Portal is Ready — {company_name}"
 
     name_display = recipient_name.strip() if recipient_name else "Administrator"
@@ -215,10 +215,6 @@ def send_demo_welcome_email(
     .credential-row {{ display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; }}
     .cred-label {{ color: #64748b; font-weight: 500; }}
     .cred-value {{ color: #0f172a; font-weight: 700; font-family: 'Courier New', Courier, monospace; }}
-    .cta-btn-wrapper {{ text-align: center; margin: 28px 0; }}
-    .cta-btn {{ display: inline-block; background: #2563eb; color: #ffffff !important; padding: 14px 32px; border-radius: 8px; font-weight: 700; font-size: 15px; text-decoration: none; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3); }}
-    .features-list {{ margin: 24px 0; padding-left: 20px; font-size: 13.5px; color: #475569; line-height: 1.8; }}
-    .features-list li strong {{ color: #0f172a; }}
     .expiry-alert {{ background: #fef3c7; border-left: 4px solid #f59e0b; padding: 12px 16px; border-radius: 0 8px 8px 0; font-size: 13px; color: #92400e; margin-top: 24px; }}
     .email-footer {{ padding: 24px; text-align: center; background: #f8fafc; border-top: 1px solid #e2e8f0; font-size: 12px; color: #94a3b8; }}
     .email-footer a {{ color: #2563eb; text-decoration: none; }}
@@ -233,13 +229,13 @@ def send_demo_welcome_email(
     <div class="email-body">
       <div class="greeting">Welcome aboard, {name_display}!</div>
       <p class="message-text">
-        Your 7-day <strong>Pro Edition</strong> self-service trial portal for <strong>{company_name}</strong> is live and ready for deployment. Your organization has been provisioned with full multi-location biometric attendance, shift scheduling, automated leave management, and Indian statutory payroll.
+        Your 7-day <strong>Pro Edition</strong> self-service trial portal for <strong>{company_name}</strong> is live and ready for deployment. Your organization has been provisioned with full multi-location biometric attendance, shift scheduling, automated leave management, and payroll management system.
       </p>
 
       <div class="credentials-card">
         <div class="card-title">🔐 Your Dedicated Portal Credentials</div>
         <div class="credential-row">
-          <span class="cred-label">Portal URL:</span>
+          <span class="cred-label">Admin Login URL:</span>
           <span class="cred-value"><a href="{portal_url}" style="color: #2563eb; text-decoration: none;">{portal_url}</a></span>
         </div>
         <div class="credential-row">
@@ -260,17 +256,6 @@ def send_demo_welcome_email(
         </div>
       </div>
 
-      <div class="cta-btn-wrapper">
-        <a href="{portal_url}" class="cta-btn">🚀 Open Your Admin Dashboard</a>
-      </div>
-
-      <p class="message-text" style="font-weight: 600; margin-bottom: 8px;">Quick-Start Guide (Get Running in 3 Minutes):</p>
-      <ul class="features-list">
-        <li><strong>Step 1:</strong> Log in and navigate to <strong>Employees</strong> &rarr; <em>Register Employee</em> to enroll your team via webcam or smartphone.</li>
-        <li><strong>Step 2:</strong> Open the <strong>Dashboard Camera</strong> or launch a tablet kiosk to start live facial biometric attendance.</li>
-        <li><strong>Step 3:</strong> Configure <strong>Shifts</strong>, <strong>Leaves</strong>, and <strong>Salary Structures</strong> in Organization Settings.</li>
-      </ul>
-
       <div class="expiry-alert">
         <strong>Trial Notice:</strong> This complimentary demo is active for exactly 7 days until <strong>{expires_at_str}</strong>. To upgrade to an annual plan or request assistance, contact us at <a href="mailto:curiosityhubahd@gmail.com" style="color: #92400e;">curiosityhubahd@gmail.com</a> or <strong>+91-8866868245</strong>.
       </div>
@@ -289,13 +274,13 @@ def send_demo_welcome_email(
 
 Your 7-day Pro Edition demo portal for {company_name} is active and ready:
 
-Portal URL: {portal_url}
+Admin Login URL: {portal_url}
 Admin Username: {username}
 Temporary Password: {password}
 Plan: Pro Edition (7-Day Trial)
 Trial Valid Until: {expires_at_str}
 
-Log in now to enroll employees and experience zero-hardware facial recognition attendance:
+Log in now to configure your organization and experience zero-hardware facial recognition attendance:
 {portal_url}
 
 Need help or wish to upgrade? Contact Curiosity HUB:

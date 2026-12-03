@@ -863,7 +863,9 @@ def page_leave_management(
 
     current_user = get_current_user_optional(request, db)
     if not current_user:
-        return RedirectResponse(url=f"/portal/{current_tenant.slug}", status_code=303)
+        if current_tenant and current_tenant.slug:
+            return RedirectResponse(url=f"/login/{current_tenant.slug}", status_code=303)
+        return RedirectResponse(url="/saas", status_code=303)
 
     if current_user.role not in ["SUPER_ADMIN", "TENANT_ADMIN"]:
         return RedirectResponse(url="/", status_code=303)
