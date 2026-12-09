@@ -171,8 +171,8 @@ class AttendanceProvider with ChangeNotifier {
         // Employees can check in/out from any location without geofence perimeter boundaries!
         _isInsideGeofence = true;
         _geofenceStatusMessage = officeName != null
-            ? 'Geofencing Bypassed for $officeName (Any Location Allowed)'
-            : 'Geofencing Bypassed (Any Location Allowed)';
+            ? 'Geofence disabled by admin ($officeName)'
+            : 'Geofence disabled by admin';
         _distanceToCampus = null;
       } else if (_geofenceConfig != null &&
           _geofenceConfig!.geoLatitude != null &&

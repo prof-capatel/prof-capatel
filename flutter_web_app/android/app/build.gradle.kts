@@ -15,7 +15,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.curiosityhub.app"
+        applicationId = "com.curiosityhubnew.app"
         minSdk = flutter.minSdkVersion
         targetSdk = 36
         versionCode = flutter.versionCode

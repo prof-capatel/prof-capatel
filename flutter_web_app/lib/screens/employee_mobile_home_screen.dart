@@ -2037,12 +2037,16 @@ class _PunchCameraModalState extends State<_PunchCameraModal> {
                   size: 14,
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  attProvider.geofenceStatusMessage ?? (isInside ? 'Inside Authorized Campus' : 'Outside Office Perimeter'),
-                  style: TextStyle(
-                    color: isInside ? const Color(0xFF10B981) : const Color(0xFFEF4444),
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child: Text(
+                    attProvider.geofenceStatusMessage ?? (isInside ? 'Inside Authorized Campus' : 'Outside Office Perimeter'),
+                    style: TextStyle(
+                      color: isInside ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],

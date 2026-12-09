@@ -26,7 +26,9 @@ class RadarGaugeCard extends StatelessWidget {
       statusIcon = Icons.satellite_alt_rounded;
     } else if (!isGeofenceEnabled) {
       statusColor = const Color(0xFF10B981);
-      statusText = officeName != null ? 'Bypassed ($officeName)' : 'Geofencing Bypassed (Any Location Allowed)';
+      statusText = officeName != null
+          ? 'Geofence disabled by admin ($officeName)'
+          : 'Geofence disabled by admin';
       statusIcon = Icons.public_rounded;
     } else if (isInside) {
       statusColor = const Color(0xFF10B981);
