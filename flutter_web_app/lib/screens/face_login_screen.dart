@@ -12,6 +12,7 @@ import '../services/camera_web_service.dart';
 import '../utils/error_formatter.dart';
 import '../providers/theme_provider.dart';
 import '../widgets/exit_dialog.dart';
+import '../widgets/privacy_policy_link.dart';
 import '../widgets/theme_dialog.dart';
 import 'employee_mobile_home_screen.dart';
 import 'employee_registration_screen.dart';
@@ -877,6 +878,9 @@ class _FaceLoginScreenState extends State<FaceLoginScreen> {
                       ),
                     ),
                   ),
+
+                  const SizedBox(height: 10),
+                  const PrivacyPolicyLink(),
                 ],
               ),
             ),

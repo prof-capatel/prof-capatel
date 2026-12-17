@@ -8,6 +8,7 @@ import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../services/camera_web_service.dart';
 import '../utils/error_formatter.dart';
+import '../widgets/privacy_policy_link.dart';
 
 class EmployeeRegistrationScreen extends StatefulWidget {
   const EmployeeRegistrationScreen({Key? key}) : super(key: key);
@@ -1090,6 +1091,8 @@ class _EmployeeRegistrationScreenState extends State<EmployeeRegistrationScreen>
                         ),
                       ),
                     ],
+                    const SizedBox(height: 12),
+                    const PrivacyPolicyLink(),
                     const SizedBox(height: 20),
                   ],
                 ),
