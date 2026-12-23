@@ -22,12 +22,16 @@ DEFAULT_SEO = {
     "canonical_url": "https://curiosityhub.co.in/",
     "og_title": "Curiosity HUB — AI Face Attendance & Payroll SaaS",
     "og_description": "AI face recognition attendance, GPS mobile geofencing, and automated payroll SaaS for modern companies. Zero biometric hardware needed. Built in Ahmedabad.",
-    "og_image": "https://curiosityhub.co.in/screenshots/walkthrough/02_dashboard_live.png",
+    "og_image": "https://curiosityhub.co.in/static/img/og-image.png",
     "twitter_card": "summary_large_image",
     "author": "Curiosity HUB",
     "robots_directives": (
         "User-agent: *\n"
         "Allow: /$\n"
+        "Allow: /free-trial\n"
+        "Allow: /mobile-app\n"
+        "Allow: /help\n"
+        "Allow: /technology\n"
         "Allow: /cloud-face-recognition-attendance\n"
         "Allow: /tablet-mobile-attendance-kiosk\n"
         "Allow: /zero-hardware-time-tracking\n"
@@ -50,6 +54,8 @@ DEFAULT_SEO = {
         "Allow: /static/\n"
         "Disallow: /saas\n"
         "Disallow: /login\n"
+        "Disallow: /demo-login\n"
+        "Disallow: /demo\n"
         "Disallow: /super-admin\n"
         "Disallow: /dashboard\n"
         "Disallow: /employees\n"
@@ -62,14 +68,19 @@ DEFAULT_SEO = {
         "Disallow: /check-in/\n"
         "Disallow: /employee/\n"
         "Disallow: /portal/\n"
+        "Disallow: /mobile\n"
         "\n"
         "Sitemap: https://curiosityhub.co.in/sitemap.xml\n"
     ),
-    "updated_at": "2026-10-21T10:00:00",
+    "updated_at": "2026-12-22T10:00:00",
 }
 
 PUBLIC_SITEMAP_ROUTES = [
     {"path": "/"},
+    {"path": "/free-trial"},
+    {"path": "/mobile-app"},
+    {"path": "/help"},
+    {"path": "/technology"},
     {"path": "/cloud-face-recognition-attendance"},
     {"path": "/tablet-mobile-attendance-kiosk"},
     {"path": "/zero-hardware-time-tracking"},

@@ -72,7 +72,9 @@ def page_landing(
         request,
         "landing.html",
         {
-            "page_title": seo_config.get("site_title", "Curiosity HUB — Face Recognition Employee Management SaaS"),
+            "page_title": "Curiosity HUB — Face Recognition Attendance & Payroll SaaS",
+            "page_description": "Mark attendance with a face. No biometric machine needed. Android mobile app, branch GPS geofencing, leave management, and payroll software for Indian businesses.",
+            "canonical_path": "/",
             "active_page": "landing",
             "branding": branding,
             "seo": seo_config,
@@ -177,26 +179,80 @@ def page_demo_login(
 # TARGETED HIGH-INTENT SAAS LANDING & RESOURCE HUB ROUTES
 # =========================================================================
 
-def _get_public_page_context(request: Request, db: Session, active_page: str, page_title: str):
+def _get_public_page_context(request: Request, db: Session, active_page: str, page_title: str, page_description: str = "", canonical_path: str = "/"):
     """Helper to assemble shared branding, SEO, tenants and session context."""
     all_tenants = get_all_active_tenants(db)
     branding = {
         "institution_name": "Curiosity HUB",
         "short_code": "CURIOSITY-HUB",
-        "tagline": "AI Biometric Attendance & Employee Management SaaS Platform",
-        "primary_accent_color": "#c2410c",
+        "tagline": "Face Attendance, Leave & Payroll SaaS",
+        "primary_accent_color": "#2563eb",
         "header_badge_text": "Enterprise SaaS Platform",
     }
     seo_config = seo_service.get_seo_settings()
     current_user = get_current_user_optional(request, db)
     return {
         "page_title": page_title,
+        "page_description": page_description or seo_config.get("meta_description", ""),
+        "canonical_path": canonical_path,
         "active_page": active_page,
         "branding": branding,
         "seo": seo_config,
         "all_tenants": all_tenants,
         "current_user": current_user.to_dict() if current_user else None,
     }
+
+
+@router.get("/free-trial", response_class=HTMLResponse)
+def page_free_trial(request: Request, db: Session = Depends(get_db)):
+    """Dedicated 7-day Pro Edition free trial signup and email OTP verification page."""
+    ctx = _get_public_page_context(
+        request, db,
+        active_page="free_trial",
+        page_title="Start 7-Day Free Trial | Curiosity HUB Attendance & Payroll SaaS",
+        page_description="Start a 7-day free Pro Edition trial of Curiosity HUB face recognition attendance, branch GPS geofencing, leave management, and payroll software.",
+        canonical_path="/free-trial",
+    )
+    return render_template(request, "free_trial.html", ctx)
+
+
+@router.get("/mobile-app", response_class=HTMLResponse)
+def page_mobile_app(request: Request, db: Session = Depends(get_db)):
+    """Dedicated page for the Biometric Attendance System Android app on Google Play."""
+    ctx = _get_public_page_context(
+        request, db,
+        active_page="mobile_app",
+        page_title="Android Mobile App — Biometric Attendance System | Curiosity HUB",
+        page_description="Download Biometric Attendance System for Android on Google Play. Face check-in with optional branch GPS geofencing, leave requests, and salary summaries.",
+        canonical_path="/mobile-app",
+    )
+    return render_template(request, "mobile_app.html", ctx)
+
+
+@router.get("/help", response_class=HTMLResponse)
+def page_help_manual(request: Request, db: Session = Depends(get_db)):
+    """Searchable user manual for Admin, HR/Payroll, and Employee roles."""
+    ctx = _get_public_page_context(
+        request, db,
+        active_page="help",
+        page_title="Help & User Manual — Admin, HR & Employee Guide | Curiosity HUB",
+        page_description="Searchable help manual and downloadable PDF guide for Curiosity HUB Admin, HR/Payroll, and Android app employees.",
+        canonical_path="/help",
+    )
+    return render_template(request, "help.html", ctx)
+
+
+@router.get("/technology", response_class=HTMLResponse)
+def page_technology(request: Request, db: Session = Depends(get_db)):
+    """Technical architecture overview for IT and security reviewers."""
+    ctx = _get_public_page_context(
+        request, db,
+        active_page="technology",
+        page_title="Technology & Security Architecture | Curiosity HUB",
+        page_description="Learn how Curiosity HUB implements 128-d face embeddings, optional anti-spoofing checks, branch GPS geofencing, and multi-tenant isolation.",
+        canonical_path="/technology",
+    )
+    return render_template(request, "technology.html", ctx)
 
 
 @router.get("/cloud-face-recognition-attendance", response_class=HTMLResponse)

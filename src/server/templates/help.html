@@ -1,0 +1,159 @@
+{% extends "public_base.html" %}
+
+{% block extra_jsonld %}
+,{
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://curiosityhub.co.in/"},
+    {"@type": "ListItem", "position": 2, "name": "Help & User Manual", "item": "https://curiosityhub.co.in/help"}
+  ]
+}
+{% endblock %}
+
+{% block content %}
+<section class="hero" aria-labelledby="helpHeading">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/?view=landing">Home</a> <span aria-hidden="true">/</span> <span>Help &amp; User Manual</span>
+    </nav>
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px;">
+      <div style="max-width:680px;">
+        <span class="eyebrow">Searchable Documentation</span>
+        <h1 id="helpHeading">Curiosity HUB User Manual &amp; Troubleshooting</h1>
+        <p class="lead mb-0">Step-by-step instructions for Organization Admins, HR &amp; Payroll Managers, and Employees. Looking for the original 10-step checklist? <a href="/onboarding-guide">Open Onboarding Guide</a>.</p>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;" class="no-print">
+        <a href="/static/docs/CuriosityHUB-User-Manual.pdf" download class="btn btn-primary">Download PDF Manual</a>
+        <a href="https://wa.me/918866868245" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">WhatsApp Support</a>
+      </div>
+    </div>
+
+    <div class="card mt-3 no-print" style="padding:16px;">
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
+        <div class="field" style="flex:1;min-width:240px;">
+          <label for="helpSearchInput">Search manual topics</label>
+          <input type="search" id="helpSearchInput" placeholder="Search geofence, password, leave, payroll, approval..." oninput="filterHelpManual(this.value)">
+          <span id="helpSearchCount" style="font-size:0.82rem;color:var(--muted);display:block;margin-top:4px;"></span>
+        </div>
+        <div class="tab-bar mb-0" role="tablist" aria-label="Filter manual by role" style="margin-bottom:0;justify-content:flex-start;">
+          <button type="button" class="tab-btn active" onclick="filterRoleCards('all', this)">All Roles</button>
+          <button type="button" class="tab-btn" onclick="filterRoleCards('admin', this)">Admin</button>
+          <button type="button" class="tab-btn" onclick="filterRoleCards('hr', this)">HR / Payroll</button>
+          <button type="button" class="tab-btn" onclick="filterRoleCards('employee', this)">Employee</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container" style="display:flex;flex-direction:column;gap:24px;">
+
+    <article class="card help-step-card" data-role="admin">
+      <span class="eyebrow">Admin &bull; Step 1</span>
+      <h2>Sign In &amp; Clean Workspace Initialization</h2>
+      <div class="grid-2" style="align-items:center;">
+        <ol style="padding-left:18px;color:var(--text);">
+          <li>Open your organization admin login URL (<code>/login/&lt;company-slug&gt;</code>) or <a href="/saas">/saas</a>.</li>
+          <li>Enter your administrator username and password emailed during trial activation.</li>
+          <li>New demo companies start empty (no dummy departments, designations, or shifts) so you only configure what your team actually uses.</li>
+        </ol>
+        <img src="/static/img/walkthrough/01_login_portal.webp" alt="Tenant administrator sign-in screen" width="1200" height="630" loading="lazy" style="border-radius:10px;border:1px solid var(--border);">
+      </div>
+    </article>
+
+    <article class="card help-step-card" data-role="admin">
+      <span class="eyebrow">Admin &bull; Step 2</span>
+      <h2>Branches, Coordinates &amp; Per-Branch Geofencing Toggle</h2>
+      <div class="grid-2" style="align-items:center;">
+        <ol style="padding-left:18px;color:var(--text);">
+          <li>Go to <strong>Settings &rarr; Organization / Locations</strong> to create each office, warehouse, or store branch.</li>
+          <li>Enter latitude, longitude (or click <em>Detect GPS</em>), and permissible meter radius (for example 150 m).</li>
+          <li>Toggle <strong>Self-Attendance &amp; Campus Geofencing</strong> ON for fixed offices, or OFF for field branches. Employees without an assigned branch default to geofence disabled.</li>
+        </ol>
+        <img src="/static/img/walkthrough/21_settings_geofencing_portals.webp" alt="Branch geofencing settings and location coordinates setup" width="1200" height="630" loading="lazy" style="border-radius:10px;border:1px solid var(--border);">
+      </div>
+    </article>
+
+    <article class="card help-step-card" data-role="admin">
+      <span class="eyebrow">Admin &bull; Step 3</span>
+      <h2>Live Camera Attendance &amp; Approving Mobile Registrations</h2>
+      <div class="grid-2" style="align-items:center;">
+        <ol style="padding-left:18px;color:var(--text);">
+          <li>On the <strong>Live Dashboard</strong>, select a webcam and click <strong>Start Attendance Capture</strong> for continuous desk recognition.</li>
+          <li>Employees who register from the Android app appear in <strong>Employee Directory</strong> with <em>Inactive</em> status—review their details and activate them before their first login.</li>
+          <li>Use <strong>Manual Check In/Out</strong> for missed punches; duplicate consecutive entries and check-out without check-in are blocked automatically.</li>
+        </ol>
+        <img src="/static/img/walkthrough/03_employee_directory.webp" alt="Employee directory showing active profiles and enrolled face photos" width="1200" height="630" loading="lazy" style="border-radius:10px;border:1px solid var(--border);">
+      </div>
+    </article>
+
+    <article class="card help-step-card" data-role="hr">
+      <span class="eyebrow">HR &amp; Payroll &bull; Step 4</span>
+      <h2>Leave Categories, April Financial Year &amp; Approvals (Smart &amp; Pro)</h2>
+      <div class="grid-2" style="align-items:center;">
+        <ol style="padding-left:18px;color:var(--text);">
+          <li>Open <strong>Leave Management &rarr; Leave Master Policy</strong> to set annual quotas for Casual (CL), Medical (SL), Earned (EL), and Unpaid Leave (LWP).</li>
+          <li>Balances track along the April 1 – March 31 financial year, with carry-forward caps and year-end rollover tools.</li>
+          <li>Approve or reject employee leave requests in one click; approved unpaid leave (LWP) reduces payable days during payroll generation.</li>
+        </ol>
+        <img src="/static/img/walkthrough/14_leave_management.webp" alt="HR leave management approval screen" width="1200" height="630" loading="lazy" style="border-radius:10px;border:1px solid var(--border);">
+      </div>
+    </article>
+
+    <article class="card help-step-card" data-role="hr">
+      <span class="eyebrow">HR &amp; Payroll &bull; Step 5</span>
+      <h2>Salary Structures, Batch Payroll &amp; PDF Payslips (Pro Edition)</h2>
+      <div class="grid-2" style="align-items:center;">
+        <ol style="padding-left:18px;color:var(--text);">
+          <li>Configure earning and deduction rules under <strong>Payroll Management &rarr; Salary Templates &amp; Structures</strong> (Basic, HRA, DA, EPF, ESIC, PT, TDS).</li>
+          <li>Click <strong>Generate Payroll</strong> for the month to compute attendance-pro-rated net pay and overtime across departments.</li>
+          <li>Review draft batches, finalize, and export or distribute company-branded PDF payslips.</li>
+        </ol>
+        <img src="/static/img/walkthrough/09_payroll_monthly_batches.webp" alt="Monthly payroll batches screen showing net payable and statutory deductions" width="1200" height="630" loading="lazy" style="border-radius:10px;border:1px solid var(--border);">
+      </div>
+    </article>
+
+    <article class="card help-step-card" data-role="employee">
+      <span class="eyebrow">Employee &bull; Step 6</span>
+      <h2>Android App Sign-In, Self-Registration &amp; Attendance Check-In</h2>
+      <div class="grid-2" style="align-items:center;">
+        <ol style="padding-left:18px;color:var(--text);">
+          <li>Install <strong>Biometric Attendance System</strong> from Google Play and enter your company Organization Code.</li>
+          <li>New employees tap <em>New Employee? Register Here</em>—your assigned Employee ID stays locked; set a password and capture 3 face angles, then wait for HR activation.</li>
+          <li>Sign in by face or username/password. On the <strong>Presence</strong> tab, tap Check-In/Out; multiple punches per day work in strict alternating IN &rarr; OUT order.</li>
+        </ol>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <img src="/static/img/mobile/m12_face_login.webp" alt="Android app Biometric Face Sign In screen" width="738" height="1435" loading="lazy" style="border:3px solid var(--navy);border-radius:14px;">
+          <img src="/static/img/mobile/m08_apply_leave.webp" alt="Android app Apply for Leave screen" width="738" height="1435" loading="lazy" style="border:3px solid var(--navy);border-radius:14px;">
+        </div>
+      </div>
+    </article>
+
+    <article class="card help-step-card" data-role="all">
+      <span class="eyebrow">Troubleshooting</span>
+      <h2>Common Questions &amp; Quick Fixes</h2>
+      <ul style="padding-left:18px;color:var(--text);margin-bottom:0;">
+        <li><strong>"Your registration is pending administrator approval":</strong> Self-registered profiles start as <em>Inactive</em>. Ask your HR/Admin to open Employee Directory and activate your profile.</li>
+        <li><strong>Check-in blocked outside geofence:</strong> Confirm you are within your assigned branch's meter radius and device GPS is turned on without mock-location apps.</li>
+        <li><strong>"Attendance server not working" or login error on mobile:</strong> Verify the server URL in <em>Server &amp; Organization Setup</em> is set to <code>https://curiosityhub.co.in</code> and your Organization Code matches your company slug.</li>
+        <li><strong>Cannot punch Check-Out:</strong> The alternating punch engine requires an open Check-In on the same cycle before recording Check-Out.</li>
+      </ul>
+    </article>
+
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+function filterRoleCards(role, btn) {
+  document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.help-step-card').forEach(function (card) {
+    var r = card.getAttribute('data-role');
+    card.style.display = (role === 'all' || r === 'all' || r === role) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

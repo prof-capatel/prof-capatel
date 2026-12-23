@@ -1,0 +1,12 @@
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 54" width="180" height="54" role="img" aria-label="Get it on Google Play">
+  <rect x="0.5" y="0.5" width="179" height="53" rx="8" fill="#0F172A" stroke="#334155"/>
+  <g transform="translate(14, 11)">
+    <path d="M1.2 1.1C0.8 1.5 0.6 2.1 0.6 2.9V29.1C0.6 29.9 0.8 30.5 1.2 30.9L1.3 31L15.9 16.4V16V15.6L1.3 1L1.2 1.1Z" fill="#38BDF8"/>
+    <path d="M20.8 21.3L15.9 16.4V16V15.6L20.8 10.7L20.9 10.8L26.7 14.1C28.4 15 28.4 16.6 26.7 17.5L20.9 20.8L20.8 21.3Z" fill="#FACC15"/>
+    <path d="M20.9 21.2L15.9 16.2L1.2 30.9C1.8 31.5 2.7 31.5 3.7 31L20.9 21.2Z" fill="#FB7185"/>
+    <path d="M20.9 10.8L3.7 1C2.7 0.5 1.8 0.5 1.2 1.1L15.9 15.8L20.9 10.8Z" fill="#34D399"/>
+  </g>
+  <text x="54" y="19" fill="#CBD5E1" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.8">GET IT ON</text>
+  <text x="54" y="38" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', Arial, sans-serif" font-size="18.5" font-weight="700" letter-spacing="-0.2">Google Play</text>
+</svg>

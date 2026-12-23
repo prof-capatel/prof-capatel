@@ -1,900 +1,508 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-    <title>{{ seo.site_title if seo and seo.site_title else 'Curiosity HUB — Face Recognition Attendance & Payroll SaaS' }}</title>
-    <meta name="description" content="{{ seo.meta_description if seo and seo.meta_description else 'AI face recognition attendance, GPS mobile geofencing, and automated payroll SaaS for modern companies. Zero biometric hardware needed. Built in Ahmedabad.' }}">
-    <meta name="author" content="{{ seo.author if seo and seo.author else 'Curiosity HUB' }}">
-    <meta name="robots" content="index, follow">
-    <link rel="canonical" href="{{ seo.canonical_url if seo and seo.canonical_url else 'https://curiosityhub.co.in/' }}">
+{% extends "public_base.html" %}
 
-    <!-- Open Graph / Facebook / LinkedIn Social Metadata -->
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Curiosity HUB">
-    <meta property="og:title" content="{{ seo.og_title if seo and seo.og_title else (seo.site_title if seo else 'Curiosity HUB — Face Recognition Employee Management & Payroll SaaS') }}">
-    <meta property="og:description" content="{{ seo.og_description if seo and seo.og_description else (seo.meta_description if seo else 'Enterprise AI facial recognition employee management & automated payroll SaaS for companies.') }}">
-    <meta property="og:url" content="{{ seo.canonical_url if seo and seo.canonical_url else 'https://curiosityhub.co.in/' }}">
-    <meta property="og:image" content="{{ seo.og_image if seo and seo.og_image else 'https://curiosityhub.co.in/screenshots/walkthrough/02_dashboard_live.png' }}">
-    <meta property="og:image:width" content="1280">
-    <meta property="og:image:height" content="720">
-    <meta property="og:image:alt" content="Curiosity HUB Live Operational Biometric Attendance Dashboard">
-
-    <!-- Twitter Cards Metadata -->
-    <meta name="twitter:card" content="{{ seo.twitter_card if seo and seo.twitter_card else 'summary_large_image' }}">
-    <meta name="twitter:title" content="{{ seo.og_title if seo and seo.og_title else (seo.site_title if seo else 'Curiosity HUB — Face Recognition Employee Management & Payroll SaaS') }}">
-    <meta name="twitter:description" content="{{ seo.og_description if seo and seo.og_description else (seo.meta_description if seo else 'Enterprise AI facial recognition employee management & automated payroll SaaS for companies.') }}">
-    <meta name="twitter:image" content="{{ seo.og_image if seo and seo.og_image else 'https://curiosityhub.co.in/screenshots/walkthrough/02_dashboard_live.png' }}">
-
-    <!-- JSON-LD Structured Data Schema (Organization & SoftwareApplication) -->
-    <script type="application/ld+json">
+{% block extra_jsonld %}
+,{
+  "@type": "FAQPage",
+  "mainEntity": [
     {
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "Organization",
-          "@id": "https://curiosityhub.co.in/#organization",
-          "name": "Curiosity HUB",
-          "url": "https://curiosityhub.co.in",
-          "logo": "https://curiosityhub.co.in/screenshots/walkthrough/02_dashboard_live.png",
-          "description": "Ahmedabad-based software development studio specializing in AI workforce platforms and content design.",
-          "address": {
-            "@type": "PostalAddress",
-            "addressLocality": "Ahmedabad",
-            "addressRegion": "Gujarat",
-            "addressCountry": "India"
-          },
-          "contactPoint": {
-            "@type": "ContactPoint",
-            "telephone": "+91-8866868245",
-            "contactType": "customer service",
-            "email": "curiosityhubahd@gmail.com",
-            "areaServed": "IN",
-            "availableLanguage": ["en", "hi", "gu"]
-          }
-        },
-        {
-          "@type": "SoftwareApplication",
-          "@id": "https://curiosityhub.co.in/#software",
-          "name": "Curiosity HUB Face Recognition Employee Management SaaS",
-          "operatingSystem": "Web, Cloud, Windows, macOS, Linux, Android, iOS",
-          "applicationCategory": "BusinessApplication",
-          "softwareVersion": "2.0.0",
-          "url": "https://curiosityhub.co.in",
-          "description": "Zero-hardware AI-powered facial recognition employee management, dynamic multi-shift scheduling, mobile GPS geofencing, and automated payroll SaaS.",
-          "publisher": {
-            "@id": "https://curiosityhub.co.in/#organization"
-          },
-          "offers": [
-            {
-              "@type": "Offer",
-              "name": "Basic Edition",
-              "description": "Fastest 5-minute setup with zero specific hardware for startups and single offices."
-            },
-            {
-              "@type": "Offer",
-              "name": "Smart Edition",
-              "description": "Multi-location offices, dynamic shifts, GPS geofencing, and leave tracking."
-            },
-            {
-              "@type": "Offer",
-              "name": "Pro Edition",
-              "description": "Full enterprise power with automated payroll engine and bank-grade security."
-            }
-          ]
-        }
-      ]
+      "@type": "Question",
+      "name": "Do we need to buy a fingerprint scanner or wall biometric box?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No biometric hardware is needed. Employees scan their face on their Android phone using our Google Play app or use an office webcam or tablet browser."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does branch GPS geofencing work for office staff vs field teams?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Admins set coordinates, radius, and a geofencing toggle per branch. Office branches enforce the GPS perimeter, while field branches can allow check-in from client locations."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can employees punch in and out multiple times in one day?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Multiple daily check-in and check-out cycles are supported while enforcing alternating order to prevent duplicate punches."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does it support Indian financial-year leave rules and payroll deductions?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Smart and Pro editions include April-to-March financial-year leave management, and the Pro edition links attendance and leaves directly to monthly payroll calculation and PDF payslips."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does the Android app work without an internet connection?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "An active internet connection is required when logging in, marking face attendance, or syncing leave requests."
+      }
     }
-    </script>
-    
-    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <link rel="stylesheet" href="/static/css/landing.css?v=2.1">
-    <link rel="stylesheet" href="/static/css/onboarding_guide.css?v=2.1">
+  ]
+}
+{% endblock %}
 
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-98EBJYL682"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
+{% block content %}
+<!-- 1. HERO -->
+<section class="hero" aria-labelledby="heroHeading">
+  <div class="container hero-grid">
+    <div>
+      <span class="eyebrow">Built in Ahmedabad for Indian Businesses</span>
+      <h1 id="heroHeading">Mark attendance with a face. No biometric machine needed.</h1>
+      <p class="lead">
+        Track daily check-ins, branch GPS locations, leaves, and monthly payroll in one simple system. Employees use our Android app on their smartphone or a webcam at your office desk.
+      </p>
+      <div class="hero-cta-row">
+        <a href="/free-trial" class="btn btn-primary btn-lg">Start 7-day free trial</a>
+        <a href="https://wa.me/918866868245" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-lg">WhatsApp +91 8866868245</a>
+      </div>
+      <ul class="trust-list">
+        <li>
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="#15803D" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/></svg>
+          7-day free Pro trial
+        </li>
+        <li>
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="#15803D" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/></svg>
+          No fingerprint machine or AMC
+        </li>
+        <li>
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="#15803D" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/></svg>
+          <a href="/technology" style="color:var(--primary);text-decoration:underline;">See how it works under the hood</a>
+        </li>
+      </ul>
+    </div>
 
-      gtag('config', 'G-98EBJYL682');
-    </script>
-</head>
-<body>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="browser-dot"></span><span class="browser-dot"></span><span class="browser-dot"></span>
+        <span>curiosityhub.co.in/dashboard &bull; Demo Data Preview</span>
+      </div>
+      <img src="/static/img/walkthrough/02_dashboard_live.webp" alt="Curiosity HUB live attendance dashboard showing checked-in count, camera scanner, and recognition feed" width="1200" height="630">
+    </div>
+  </div>
+</section>
 
-    <!-- Sticky Executive Navbar (Directly at top, NO black strip) -->
-    <nav class="navbar" id="mainNav">
-        <div class="container nav-inner">
-            <a href="/" class="nav-brand">
-                <div class="brand-icon">
-                    <i class="fa-solid fa-cube"></i>
-                </div>
-                <div class="brand-meta">
-                    <span class="brand-title">Curiosity HUB</span>
-                    <span class="brand-subtitle">Employee Management SaaS</span>
-                </div>
-            </a>
+<!-- 2. PROBLEMS SOLVED -->
+<section class="section" aria-labelledby="problemsHeading">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Why Teams Switch</span>
+      <h2 id="problemsHeading">Fix everyday attendance &amp; salary headaches</h2>
+      <p class="lead">Built for growing shops, offices, factories, and field teams tired of broken biometric boxes and manual Excel work.</p>
+    </div>
+    <div class="grid-4">
+      <article class="card">
+        <div class="icon-box" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+        <h3>Stop Buddy Punching</h3>
+        <p class="mb-0">No shared RFID cards or PIN codes. Employees verify with their own face on phone or reception screen.</p>
+      </article>
+      <article class="card">
+        <div class="icon-box" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h3>Zero Scanner Downtime</h3>
+        <p class="mb-0">Dusty factory hands and worn thumbs no longer jam fingerprint readers or delay morning shift changes.</p>
+      </article>
+      <article class="card">
+        <div class="icon-box" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+        <h3>Control Multiple Branches</h3>
+        <p class="mb-0">Keep strict GPS boundaries for offices and factories, or allow flexible check-ins for roaming field staff.</p>
+      </article>
+      <article class="card">
+        <div class="icon-box" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg></div>
+        <h3>Faster Month-End Payroll</h3>
+        <p class="mb-0">Attendance logs, shift hours, approved leaves, and deductions connect directly to monthly salary runs.</p>
+      </article>
+    </div>
+  </div>
+</section>
 
-            <!-- Top Navigation Menus -->
-            <ul class="nav-menu" id="navMenu">
-                <li><a href="#about" class="nav-link">About Us</a></li>
-                <li class="nav-item-dropdown" id="navProductsDropdown">
-                    <a href="javascript:void(0)" class="nav-link nav-dropdown-trigger" onclick="toggleProductsDropdown(event)" aria-haspopup="true" aria-expanded="false" id="productsMenuTrigger">
-                        <span>Products</span>
-                        <i class="fa-solid fa-chevron-down dropdown-arrow" id="productsDropdownArrow"></i>
-                    </a>
-                    <div class="nav-dropdown-menu" id="productsDropdownMenu">
-                        <a href="/cloud-face-recognition-attendance" class="dropdown-item" id="navSubmenuAttendance">
-                            <div class="dropdown-icon" style="background: rgba(234, 88, 12, 0.12); color: var(--accent-primary);"><i class="fa-solid fa-face-smile"></i></div>
-                            <div class="dropdown-meta">
-                                <strong class="dropdown-title">Face based Attendance System</strong>
-                                <span class="dropdown-subtext">Sub-250ms biometric recognition, anti-spoof liveness &amp; edge/cloud kiosks</span>
-                            </div>
-                        </a>
-                        <a href="/leave-management-software" class="dropdown-item" id="navSubmenuLeave">
-                            <div class="dropdown-icon" style="background: rgba(16, 185, 129, 0.12); color: var(--success-emerald);"><i class="fa-solid fa-calendar-check"></i></div>
-                            <div class="dropdown-meta">
-                                <strong class="dropdown-title">Leave Management Software</strong>
-                                <span class="dropdown-subtext">CL/SL/PL ledgers, multi-tier approvals, auto-accruals &amp; holiday master</span>
-                            </div>
-                        </a>
-                        <a href="/automated-payroll-software" class="dropdown-item" id="navSubmenuPayroll">
-                            <div class="dropdown-icon" style="background: rgba(79, 70, 229, 0.12); color: var(--tech-indigo);"><i class="fa-solid fa-money-check-dollar"></i></div>
-                            <div class="dropdown-meta">
-                                <strong class="dropdown-title">Payroll Management System</strong>
-                                <span class="dropdown-subtext">Attendance-synchronized salary computation, deductions &amp; PDF payslips</span>
-                            </div>
-                        </a>
-                        <a href="/compare-editions" class="dropdown-item" id="navSubmenuCompare">
-                            <div class="dropdown-icon" style="background: rgba(14, 165, 233, 0.12); color: #0284c7;"><i class="fa-solid fa-table-columns"></i></div>
-                            <div class="dropdown-meta">
-                                <strong class="dropdown-title">Compare Edition Specs</strong>
-                                <span class="dropdown-subtext">Full feature comparison matrix across Basic, Smart &amp; Pro editions</span>
-                            </div>
-                        </a>
-                    </div>
-                </li>
-                <li class="nav-item-dropdown" id="navResourcesDropdown">
-                    <a href="javascript:void(0)" class="nav-link nav-dropdown-trigger" onclick="toggleResourcesDropdown(event)" aria-haspopup="true" aria-expanded="false" id="resourcesMenuTrigger">
-                        <span>Resources</span>
-                        <i class="fa-solid fa-chevron-down dropdown-arrow" id="resourcesDropdownArrow"></i>
-                    </a>
-                    <div class="nav-dropdown-menu" id="resourcesDropdownMenu">
-                        <a href="/saas-vs-hardware-attendance" class="dropdown-item">
-                            <div class="dropdown-icon" style="background: rgba(234, 88, 12, 0.12); color: var(--accent-primary);"><i class="fa-solid fa-scale-balanced"></i></div>
-                            <div class="dropdown-meta">
-                                <strong class="dropdown-title">SaaS vs. Biometric Machine</strong>
-                                <span class="dropdown-subtext">Detailed TCO comparison, cost breakdown &amp; AMC analysis</span>
-                            </div>
-                        </a>
-                        <a href="/tools/attendance-roi-calculator" class="dropdown-item">
-                            <div class="dropdown-icon" style="background: rgba(16, 185, 129, 0.12); color: var(--success-emerald);"><i class="fa-solid fa-calculator"></i></div>
-                            <div class="dropdown-meta">
-                                <strong class="dropdown-title">Attendance ROI Calculator</strong>
-                                <span class="dropdown-subtext">Calculate monthly savings from eliminating buddy-punching</span>
-                            </div>
-                        </a>
-                        <a href="/resources/attendance-policy-template" class="dropdown-item">
-                            <div class="dropdown-icon" style="background: rgba(79, 70, 229, 0.12); color: var(--tech-indigo);"><i class="fa-solid fa-file-contract"></i></div>
-                            <div class="dropdown-meta">
-                                <strong class="dropdown-title">HR Attendance Policy Template</strong>
-                                <span class="dropdown-subtext">Free customizable 2026 employee punctuality &amp; leave draft</span>
-                            </div>
-                        </a>
-                        <a href="/resources/holiday-calendar-2026" class="dropdown-item">
-                            <div class="dropdown-icon" style="background: rgba(245, 158, 11, 0.12); color: var(--warning-amber);"><i class="fa-solid fa-calendar-days"></i></div>
-                            <div class="dropdown-meta">
-                                <strong class="dropdown-title">2026 Holiday Calendar India</strong>
-                                <span class="dropdown-subtext">Complete gazetted &amp; state list for leave planning</span>
-                            </div>
-                        </a>
-                    </div>
-                </li>
-                <li><a href="/onboarding-guide" class="nav-link" id="navLinkOnboarding">Quick Onboarding Guide</a></li>
-                <li><a href="#contact" class="nav-link">Contact Us</a></li>
-            </ul>
+<!-- 3. 3-STEP PROCESS -->
+<section class="section section-subtle" aria-labelledby="stepsHeading">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Simple Setup</span>
+      <h2 id="stepsHeading">Go live across your business in 3 steps</h2>
+      <p class="lead">New trial accounts open clean—no clutter or dummy data—so you configure only your real branches, shifts, and staff.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <span class="step-num">1</span>
+        <h3>Set Up Branches &amp; Shifts</h3>
+        <p class="mb-0">Add your office or site locations, choose GPS geofencing rules per branch, and enter your shift timings.</p>
+      </div>
+      <div class="card">
+        <span class="step-num">2</span>
+        <h3>Staff Enroll &amp; Check In</h3>
+        <p class="mb-0">Employees self-register from the Android app (staying inactive until HR approves) or get enrolled on a webcam in under a minute.</p>
+      </div>
+      <div class="card">
+        <span class="step-num">3</span>
+        <h3>Track Leaves &amp; Run Payroll</h3>
+        <p class="mb-0">Approve leave requests, export clean IN/OUT logs anytime, and generate monthly payslips in PDF.</p>
+      </div>
+    </div>
+  </div>
+</section>
 
-            <div class="nav-actions">
-                <button type="button" class="btn-nav-demo" onclick="openFreeDemoModal()" id="btnNavFreeDemo" aria-label="Start 7-Day Free Demo">
-                    <span class="demo-beacon">
-                        <span class="beacon-core"></span>
-                        <span class="beacon-ring"></span>
-                    </span>
-                    <i class="fa-solid fa-wand-magic-sparkles"></i>
-                    <span class="demo-btn-text">Free Demo</span>
-                    <span class="demo-badge-pill">7-Day Free</span>
-                </button>
-                <a href="/saas" target="_blank" rel="noopener noreferrer" class="btn-nav-signin">
-                    <i class="fa-solid fa-arrow-right-to-bracket"></i>
-                    <span>Sign In</span>
-                </a>
-                <button class="mobile-toggle" onclick="toggleMobileNav()" aria-label="Toggle Navigation">
-                    <i class="fa-solid fa-bars"></i>
-                </button>
-            </div>
+<!-- 4. MOBILE APP SPOTLIGHT -->
+<section class="section" aria-labelledby="mobileSpotlightHeading">
+  <div class="container grid-2" style="align-items:center;">
+    <div>
+      <span class="eyebrow">Android Mobile App</span>
+      <h2 id="mobileSpotlightHeading">Biometric Attendance System on Google Play</h2>
+      <p class="lead">Your staff carry their attendance check-in, leave tracker, and monthly summary right in their pocket.</p>
+      <ul style="padding-left:18px;color:var(--text);margin-bottom:22px;">
+        <li><strong>Face Check-In with Optional Strict Geofence:</strong> Enforce GPS perimeter per branch, or turn it off for field employees.</li>
+        <li><strong>Multiple Punches &amp; Leave Requests:</strong> Supports split shifts in strict IN/OUT order plus full/half-day leave applications.</li>
+        <li><strong>Admins &amp; Employees Welcome:</strong> Employees check in and apply for leave; admins sign in to review attendance and manage tasks.</li>
+      </ul>
+      <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
+        <a href="https://play.google.com/store/apps/details?id=com.curiosityhubnew.app" target="_blank" rel="noopener noreferrer">
+          <img src="/static/img/google-play-badge.svg" alt="Get Biometric Attendance System on Google Play" width="180" height="54" loading="lazy">
+        </a>
+        <a href="/mobile-app" class="btn btn-secondary">Explore Mobile App Guide &rarr;</a>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:center;">
+      <div style="max-width:300px;border:6px solid var(--navy);border-radius:28px;overflow:hidden;box-shadow:var(--shadow-md);background:#fff;">
+        <img src="/static/img/mobile/m05_presence_radar.webp" alt="Biometric Attendance System Android app Presence screen showing geofence status and Check-In button" width="738" height="1435" loading="lazy">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. ATTENDANCE / LEAVE / PAYROLL TABS -->
+<section class="section section-subtle" id="product" aria-labelledby="tabsHeading">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">All-in-One Workspace</span>
+      <h2 id="tabsHeading">Attendance, Leave, and Payroll in sync</h2>
+      <p class="lead">Switch between modules to see how each part helps HR and business owners save hours every week.</p>
+    </div>
+
+    <div class="tab-bar" role="tablist" aria-label="Product modules">
+      <button type="button" class="tab-btn active" data-tab-group="products" data-tab-id="attendance" role="tab" aria-selected="true" onclick="switchTabGroup('products','attendance')">Face Attendance</button>
+      <button type="button" class="tab-btn" data-tab-group="products" data-tab-id="leave" role="tab" aria-selected="false" onclick="switchTabGroup('products','leave')">Leave Management</button>
+      <button type="button" class="tab-btn" data-tab-group="products" data-tab-id="payroll" role="tab" aria-selected="false" onclick="switchTabGroup('products','payroll')">Payroll &amp; Payslips</button>
+    </div>
+
+    <div class="card" data-tab-panel="products" data-tab-id="attendance" role="tabpanel">
+      <div class="grid-2" style="align-items:center;">
+        <div>
+          <h3>Face Attendance (Mobile App + Office Desk Webcam)</h3>
+          <p>Mark attendance using our Android app with branch GPS rules or run live camera capture on any office PC or laptop.</p>
+          <ul style="padding-left:18px;color:var(--text);">
+            <li>Supports multiple check-in and check-out cycles per day without duplicate logs.</li>
+            <li>Optional anti-spoofing and mock-GPS checks configured from Settings.</li>
+            <li>Manual check-in/out override by HR with sequence protection.</li>
+          </ul>
+          <a href="/cloud-face-recognition-attendance" class="btn btn-secondary mt-2">Explore Face Attendance</a>
         </div>
-    </nav>
+        <img src="/static/img/walkthrough/06_attendance_logs_active.webp" alt="Attendance logs table showing employee check-in and check-out timestamps" width="1200" height="630" loading="lazy" style="border-radius:10px;border:1px solid var(--border);">
+      </div>
+    </div>
 
-    <!-- Semantic Landmark: Main Content -->
-    <main id="main-content" role="main">
-
-    <!-- Hero Section -->
-    <header class="hero-section">
-        <div class="hero-ambient-glow"></div>
-        <div class="container hero-container">
-            <h1 class="hero-headline">
-                Face Recognition <br><span class="gradient-accent">Employee Management & Payroll</span>
-            </h1>
-            
-            <!-- Detailed Justified Single-Paragraph Value Proposition Card -->
-            <div class="hero-description-card">
-                <p class="hero-description-justified">
-                    Engineered in Ahmedabad by <strong>Curiosity HUB</strong>, our next-generation biometric workforce platform is purpose-built for <strong>all companies</strong> of every scale—from single retail outlets to multi-branch corporate enterprises. The software operates seamlessly on standard office computers, webcams, tablets, iPads, and employee smartphones, transforming existing devices into instant, high-precision biometric attendance terminals. Centrally govern your <strong>multi-location offices</strong> and distributed workforce from a unified cloud console powered by sub-250ms 1:N Euclidean facial recognition and temporal anti-spoof liveness gating. Eliminate manual time fraud with dynamic multi-shift scheduling, tamper-proof GPS geofencing with street verification, and multi-tier leave tracking. Attendance logs synchronize directly with the automated payroll engine to compute salary structures, allowances, deductions, and downloadable PDF payslips—backed by <strong>bank-grade 128-dimensional biometric encryption</strong>.
-                </p>
-            </div>
-
-            <!-- Hero Device Showcase Window -->
-            <div class="hero-mockup-wrapper">
-                <div class="app-window-frame">
-                    <div class="app-window-header">
-                        <div class="mac-controls">
-                            <span class="mac-dot dot-close"></span>
-                            <span class="mac-dot dot-min"></span>
-                            <span class="mac-dot dot-max"></span>
-                        </div>
-                        <div class="browser-address">
-                            <i class="fa-solid fa-lock"></i>
-                            <span>curiosityhub.co.in/dashboard</span>
-                        </div>
-                        <span class="window-badge">Curiosity HUB &bull; Pro Edition</span>
-                    </div>
-                    <img src="/screenshots/walkthrough/02_dashboard_live.png" alt="Live Operational Dashboard" class="app-screenshot-img" onerror="this.src='/static/img/fallback_dash.png'">
-                </div>
-            </div>
+    <div class="card" data-tab-panel="products" data-tab-id="leave" role="tabpanel" hidden>
+      <div class="grid-2" style="align-items:center;">
+        <div>
+          <h3>Leave Management (Smart &amp; Pro Editions)</h3>
+          <p>Track Casual, Medical, Earned, and Unpaid Leave with Indian April 1 – March 31 financial-year balances and carry-forward rules.</p>
+          <ul style="padding-left:18px;color:var(--text);">
+            <li>Employees check live leave balances and submit full-day or half-day requests on mobile.</li>
+            <li>Managers approve or reject in one click from the web dashboard.</li>
+            <li>Unpaid leaves sync automatically into payroll deductions.</li>
+          </ul>
+          <a href="/leave-management-software" class="btn btn-secondary mt-2">Explore Leave Management</a>
         </div>
-    </header>
+        <img src="/static/img/walkthrough/14_leave_management.webp" alt="Leave management dashboard with financial-year filters and approval status cards" width="1200" height="630" loading="lazy" style="border-radius:10px;border:1px solid var(--border);">
+      </div>
+    </div>
 
-    <!-- ========================================================================= -->
-    <!-- MENU 1: ABOUT US                                                          -->
-    <!-- ========================================================================= -->
-    <section class="section-block" id="about">
-        <div class="container">
-            <div class="section-title-wrapper">
-                <span class="section-badge">About Us</span>
-                <h2 class="section-heading">Engineered in Ahmedabad for Modern Enterprises</h2>
-                <p class="section-subtext">Curiosity HUB is a forward-thinking technology studio dedicated to building high-performance SaaS platforms, enterprise workflow software, and digital content solutions.</p>
-            </div>
-
-            <div class="about-showcase-card">
-                <div class="about-layout-grid">
-                    <div>
-                        <div class="location-tag">
-                            <i class="fa-solid fa-location-dot"></i>
-                            <span>Curiosity HUB &bull; Ahmedabad (AHD), Gujarat</span>
-                        </div>
-                        <h3 class="about-lead-text">
-                            Pioneering AI-Driven Workforce Software & High-Impact Content Design
-                        </h3>
-                        <p class="about-narrative">
-                            Headquartered in <strong>Ahmedabad, Gujarat</strong>, <strong>Curiosity HUB</strong> is an engineering firm involved in bespoke software development, digital product engineering, and content design. Our flagship product—the <strong>Face Recognition Employee Management SaaS System</strong>—is engineered for <strong>all companies</strong> of every scale, delivering <strong>advanced facial recognition</strong>, <strong>hardware-agnostic terminal deployment</strong>, centralized <strong>multi-location office</strong> management, and <strong>bank-grade biometric security</strong>.
-                        </p>
-                        <p class="about-narrative">
-                            We eliminate cumbersome legacy biometric fingerprint terminals, buddy punching, and fragmented HR software by delivering a unified, multi-tenant cloud application with instant sub-250ms facial vector recognition, multi-shift flexibility, tamper-proof GPS geofencing, automated leaves, and comprehensive payroll management.
-                        </p>
-
-                        <div class="about-pillars-grid">
-                            <div class="pillar-card">
-                                <div class="pillar-icon"><i class="fa-solid fa-code"></i></div>
-                                <h4 class="pillar-title">Software Engineering</h4>
-                                <p class="pillar-desc">Scalable multi-tenant cloud architectures with real-time biometric pipelines.</p>
-                            </div>
-                            <div class="pillar-card">
-                                <div class="pillar-icon"><i class="fa-solid fa-pen-nib"></i></div>
-                                <h4 class="pillar-title">Content & UI Design</h4>
-                                <p class="pillar-desc">Human-centric interfaces designed for operational clarity and executive speed.</p>
-                            </div>
-                            <div class="pillar-card">
-                                <div class="pillar-icon"><i class="fa-solid fa-brain"></i></div>
-                                <h4 class="pillar-title">Computer Vision & AI</h4>
-                                <p class="pillar-desc">128-dimensional deep face embeddings with temporal liveness and anti-spoofing.</p>
-                            </div>
-                            <div class="pillar-card">
-                                <div class="pillar-icon"><i class="fa-solid fa-calculator"></i></div>
-                                <h4 class="pillar-title">Payroll System</h4>
-                                <p class="pillar-desc">Automated salary structures, deductions, batch calculations, and payslips.</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="about-side-panel">
-                        <div class="side-panel-stat">
-                            <h4>Curiosity HUB</h4>
-                            <p>Technology & Content Engineering</p>
-                            <span>Operating out of Ahmedabad (AHD), Gujarat, India</span>
-                        </div>
-                        <div class="side-panel-stat">
-                            <h4>Workforce Onboarding</h4>
-                            <p>Rapid &amp; Streamlined Setup</p>
-                            <span>Bulk employee CSV roster import &amp; instant multi-angle face enrollment</span>
-                        </div>
-                        <div class="side-panel-stat">
-                            <h4>Hardware-Agnostic</h4>
-                            <p>Pure Cloud Flexibility</p>
-                            <span>Runs on standard webcams, laptops, tablets, iPads & smartphones</span>
-                        </div>
-                        <div class="side-panel-stat">
-                            <h4>Multi-Location Offices &amp; Secure</h4>
-                            <p>Centralized HQ &amp; Bank-Grade</p>
-                            <span>Multi-branch management with 128-d vector biometric encryption</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    <div class="card" data-tab-panel="products" data-tab-id="payroll" role="tabpanel" hidden>
+      <div class="grid-2" style="align-items:center;">
+        <div>
+          <h3>Payroll Management (Pro Edition)</h3>
+          <p>Turn verified attendance days, overtime hours, and leave records into clean monthly salary runs without manual Excel formulas.</p>
+          <ul style="padding-left:18px;color:var(--text);">
+            <li>Supports Basic, HRA, DA, Conveyance, EPF, ESIC, Professional Tax, and TDS.</li>
+            <li>One-click monthly batch calculation with salary template structures.</li>
+            <li>Download and email company-branded PDF payslips.</li>
+          </ul>
+          <a href="/automated-payroll-software" class="btn btn-secondary mt-2">Explore Payroll Software</a>
         </div>
-    </section>
+        <img src="/static/img/walkthrough/09_payroll_monthly_batches.webp" alt="Monthly payroll batch console displaying net outlay and statutory liabilities" width="1200" height="630" loading="lazy" style="border-radius:10px;border:1px solid var(--border);">
+      </div>
+    </div>
+  </div>
+</section>
 
-    <!-- ========================================================================= -->
-    <!-- MENU 2: PRODUCTS & EDITION TIERS SHOWCASE (ATTENDANCE, LEAVE, PAYROLL)     -->
-    <!-- ========================================================================= -->
-    <section class="section-block" id="product" style="background: var(--bg-subtle);">
-        <div class="container">
-            <div class="section-title-wrapper">
-                <span class="section-badge">Products &amp; Edition Tiers</span>
-                <h2 class="section-heading">Multi-Tier Product Solutions Built for Modern Enterprises</h2>
-                <p class="section-subtext">Select any product to inspect architectural capabilities and feature availability across our Basic, Smart, and Pro editions.</p>
-            </div>
+<!-- 6. INDUSTRIES -->
+<section class="section" aria-labelledby="industriesHeading">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Industries We Serve</span>
+      <h2 id="industriesHeading">Built for every Indian workplace</h2>
+      <p class="lead">Select your industry to see how branches, shifts, and mobile attendance fit your operations.</p>
+    </div>
+    <div class="grid-4">
+      <a href="/face-attendance-for-retail" class="card" style="text-decoration:none;">
+        <h3>Retail Shops &amp; Chains</h3>
+        <p>Fast reception camera check-in across outlets with central HQ monitoring.</p>
+        <strong style="color:var(--primary);">Retail guide &rarr;</strong>
+      </a>
+      <a href="/face-attendance-for-corporate-offices" class="card" style="text-decoration:none;">
+        <h3>Corporate Offices</h3>
+        <p>Clean lobby check-ins, self-service leaves, and monthly payslips.</p>
+        <strong style="color:var(--primary);">Corporate guide &rarr;</strong>
+      </a>
+      <a href="/face-attendance-for-factories" class="card" style="text-decoration:none;">
+        <h3>Factories &amp; Plants</h3>
+        <p>Handle multiple shifts and overtime without fragile thumb scanners.</p>
+        <strong style="color:var(--primary);">Factory guide &rarr;</strong>
+      </a>
+      <a href="/face-attendance-for-field-teams" class="card" style="text-decoration:none;">
+        <h3>Field &amp; Sales Teams</h3>
+        <p>Branch-level GPS control so roaming staff check in on client duty.</p>
+        <strong style="color:var(--primary);">Field team guide &rarr;</strong>
+      </a>
+    </div>
+  </div>
+</section>
 
-            <!-- Interactive 3-Product Navigation Tabs -->
-            <div class="product-tabs-wrapper" role="tablist">
-                <button type="button" class="product-tab-btn active" id="tabBtnAttendance" onclick="selectProductView('attendance')" role="tab" aria-selected="true" aria-controls="productPanelAttendance">
-                    <span class="tab-icon" style="color: var(--accent-primary);"><i class="fa-solid fa-face-smile"></i></span>
-                    <span class="tab-text">
-                        <strong>Face based Attendance</strong>
-                        <small>Biometric Kiosks &amp; Geofencing</small>
-                    </span>
-                </button>
-                <button type="button" class="product-tab-btn" id="tabBtnLeave" onclick="selectProductView('leave')" role="tab" aria-selected="false" aria-controls="productPanelLeave">
-                    <span class="tab-icon" style="color: var(--success-emerald);"><i class="fa-solid fa-calendar-check"></i></span>
-                    <span class="tab-text">
-                        <strong>Leave Management</strong>
-                        <small>Approvals, Ledgers &amp; Accruals</small>
-                    </span>
-                </button>
-                <button type="button" class="product-tab-btn" id="tabBtnPayroll" onclick="selectProductView('payroll')" role="tab" aria-selected="false" aria-controls="productPanelPayroll">
-                    <span class="tab-icon" style="color: var(--tech-indigo);"><i class="fa-solid fa-money-check-dollar"></i></span>
-                    <span class="tab-text">
-                        <strong>Payroll Management</strong>
-                        <small>Automated Calculations &amp; Slips</small>
-                    </span>
-                </button>
-            </div>
+<!-- 7. DEMO VIDEO PLACEHOLDER -->
+<section class="section section-subtle" aria-labelledby="demoVideoHeading">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Product Walkthrough</span>
+      <h2 id="demoVideoHeading">See the admin dashboard &amp; mobile app in action</h2>
+      <p class="lead">Watch a quick walkthrough or open a live 7-day trial workspace with your own company name.</p>
+    </div>
+    <div class="video-box">
+      <video controls preload="none" poster="/static/img/walkthrough/02_dashboard_live.webp" width="1280" height="720" style="width:100%;height:auto;display:block;" aria-label="Curiosity HUB product walkthrough video">
+        <source src="/static/video/product-walkthrough.mp4" type="video/mp4">
+        Your browser does not support video playback. Open our <a href="/help">Help Manual</a> for step-by-step screenshots.
+      </video>
+    </div>
+  </div>
+</section>
 
-            <!-- TAB 1: Face based Attendance System -->
-            <div class="product-view-panel active" id="productPanelAttendance" role="tabpanel">
-                <div class="product-hero-strip">
-                    <div class="product-hero-info">
-                        <span class="badge" style="background: rgba(234, 88, 12, 0.12); color: var(--accent-primary); font-weight: 700; font-size: 11px; text-transform: uppercase;">
-                            <i class="fa-solid fa-camera"></i> Core Biometric Pipeline
-                        </span>
-                        <h3 style="font-size: 24px; font-weight: 800; color: var(--text-heading); margin: 8px 0 6px 0;">
-                            Face based Attendance System
-                        </h3>
-                        <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6; margin: 0; max-width: 820px;">
-                            High-speed 1:N Euclidean biometric recognition operating at sub-250ms with temporal liveness anti-spoofing. Transforms standard office laptops, webcams, tablets, and smartphones into instant, high-accuracy attendance checkpoints across single or multi-branch premises.
-                        </p>
-                        <div class="product-chip-row" style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px;">
-                            <span class="feature-chip"><i class="fa-solid fa-bolt"></i> &lt; 250ms Vector Match</span>
-                            <span class="feature-chip"><i class="fa-solid fa-shield-halved"></i> Anti-Spoof Liveness</span>
-                            <span class="feature-chip"><i class="fa-solid fa-location-crosshairs"></i> Mobile GPS Geofencing</span>
-                            <span class="feature-chip"><i class="fa-solid fa-network-wired"></i> Multi-Location Offices Centralized</span>
-                        </div>
-                    </div>
-                    <div class="product-hero-action">
-                        <button type="button" class="btn btn-secondary" onclick="openProductModal('attendance')" style="font-size: 12.5px; font-weight: 700; white-space: nowrap;">
-                            <i class="fa-solid fa-table-columns"></i> View Full Tier Matrix
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 3 Edition Tiers Matrix for Attendance -->
-                <div class="editions-grid" style="margin-top: 24px;">
-                    <!-- Basic Edition -->
-                    <div class="edition-tier-card">
-                        <h4 class="tier-name">Basic Edition</h4>
-                        <p class="tier-target">Single-kiosk facial attendance for startups, single retail shops, and small offices.</p>
-                        <ul class="tier-features-list">
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span><strong>Single Biometric Kiosk</strong> (Laptop / Webcam)</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Sub-250ms 1:N Euclidean Vector Recognition</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Single Physical Office / Location</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Standard Daily Shift Timing &amp; Grace Period</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>CSV / Excel Attendance Logs Export</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Employee Mobile Profile View</span></li>
-                        </ul>
-                        <button type="button" onclick="openProductModal('attendance')" class="btn-tier-action btn-tier-secondary">Compare Basic Specs</button>
-                    </div>
-
-                    <!-- Smart Edition (Highlighted) -->
-                    <div class="edition-tier-card highlighted">
-                        <div class="popular-badge">Most Popular</div>
-                        <h4 class="tier-name">Smart Edition</h4>
-                        <p class="tier-target">Multi-location offices, rotational shifts, and field employee mobile GPS check-in.</p>
-                        <ul class="tier-features-list">
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span><strong>Everything in Basic Edition</strong></span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span><strong>Multi-Location Centralized Branches</strong></span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Dynamic Multi-Shift Rostering (Rotational/Night)</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Mobile GPS Geofencing with Street Verification</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Location Spoof Prevention &amp; Mock Detection</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Department &amp; Designation Attendance Filtering</span></li>
-                        </ul>
-                        <button type="button" onclick="openProductModal('attendance')" class="btn-tier-action btn-tier-primary">Compare Smart Specs</button>
-                    </div>
-
-                    <!-- Pro Edition -->
-                    <div class="edition-tier-card">
-                        <h4 class="tier-name">Pro Edition</h4>
-                        <p class="tier-target">Full enterprise biometrics with anti-spoof liveness, live streaming HUD, and edge node support.</p>
-                        <ul class="tier-features-list">
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span><strong>Everything in Smart Edition</strong></span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span><strong>Temporal Anti-Spoof Liveness Gating</strong></span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Real-Time SSE Live Biometric Streaming HUD</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Unlimited Edge Nodes &amp; Multi-Angle Vectors</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Bank-Grade 128-d Biometric Encryption</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Offline Vector RAM Cache &amp; Dedicated SLA</span></li>
-                        </ul>
-                        <button type="button" onclick="openProductModal('attendance')" class="btn-tier-action btn-tier-secondary">Compare Pro Specs</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- TAB 2: Leave Management Software -->
-            <div class="product-view-panel" id="productPanelLeave" role="tabpanel" style="display: none;">
-                <div class="product-hero-strip">
-                    <div class="product-hero-info">
-                        <span class="badge" style="background: rgba(16, 185, 129, 0.12); color: var(--success-emerald); font-weight: 700; font-size: 11px; text-transform: uppercase;">
-                            <i class="fa-solid fa-calendar-check"></i> Workforce Absence Governance
-                        </span>
-                        <h3 style="font-size: 24px; font-weight: 800; color: var(--text-heading); margin: 8px 0 6px 0;">
-                            Leave Management Software
-                        </h3>
-                        <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6; margin: 0; max-width: 820px;">
-                            Complete lifecycle leave administration featuring automated monthly accruals, multi-tier manager approvals, balance ledgers for Casual, Sick, and Paid Leaves, and company-wide holiday calendars. Seamlessly synchronizes with attendance and payroll to eliminate manual tracking.
-                        </p>
-                        <div class="product-chip-row" style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px;">
-                            <span class="feature-chip"><i class="fa-solid fa-users-gear"></i> Multi-Tier Approvals</span>
-                            <span class="feature-chip"><i class="fa-solid fa-calendar-days"></i> CL / SL / PL Ledgers</span>
-                            <span class="feature-chip"><i class="fa-solid fa-clock-rotate-left"></i> Automated Accruals</span>
-                            <span class="feature-chip"><i class="fa-solid fa-calendar-star"></i> Central Holiday Master</span>
-                        </div>
-                    </div>
-                    <div class="product-hero-action">
-                        <button type="button" class="btn btn-secondary" onclick="openProductModal('leave')" style="font-size: 12.5px; font-weight: 700; white-space: nowrap;">
-                            <i class="fa-solid fa-table-columns"></i> View Full Tier Matrix
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 3 Edition Tiers Matrix for Leave -->
-                <div class="editions-grid" style="margin-top: 24px;">
-                    <!-- Basic Edition -->
-                    <div class="edition-tier-card">
-                        <h4 class="tier-name">Basic Edition</h4>
-                        <p class="tier-target">Standard leave request logging and single-admin approval for small teams.</p>
-                        <ul class="tier-features-list">
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Employee Leave Application Portal</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Single Administrator Approval Queue</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Static Annual Leave Balance Entitlements</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Basic Leave Request History Log</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>CSV Leave Summary Export</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Email Notifications for Leave Decisions</span></li>
-                        </ul>
-                        <button type="button" onclick="openProductModal('leave')" class="btn-tier-action btn-tier-secondary">Compare Basic Specs</button>
-                    </div>
-
-                    <!-- Smart Edition (Highlighted) -->
-                    <div class="edition-tier-card highlighted">
-                        <div class="popular-badge">Most Popular</div>
-                        <h4 class="tier-name">Smart Edition</h4>
-                        <p class="tier-target">Automated monthly accruals, CL/SL/PL ledgers, and multi-tier approval chains.</p>
-                        <ul class="tier-features-list">
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span><strong>Everything in Basic Edition</strong></span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span><strong>Automated Monthly Leave Accruals</strong></span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Multi-Tier Approval Hierarchy (Manager &rarr; Admin)</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Dedicated Ledgers for CL, SL, and PL</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Centralized Institutional Holiday Master</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Negative Balance Prevention &amp; Grace Limits</span></li>
-                        </ul>
-                        <button type="button" onclick="openProductModal('leave')" class="btn-tier-action btn-tier-primary">Compare Smart Specs</button>
-                    </div>
-
-                    <!-- Pro Edition -->
-                    <div class="edition-tier-card">
-                        <h4 class="tier-name">Pro Edition</h4>
-                        <p class="tier-target">Custom leave policies, payroll Loss of Pay (LOP) integration, and full compliance ledgers.</p>
-                        <ul class="tier-features-list">
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span><strong>Everything in Smart Edition</strong></span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span><strong>Attendance-Linked Loss of Pay (LOP) Sync</strong></span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Custom Organizational Leave Policies (Maternity/Paternity)</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Compensatory Off (Comp-Off) Crediting</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Annual Leave Encashment &amp; Rollover Engine</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Departmental Defaulter &amp; Leave Audit Trails</span></li>
-                        </ul>
-                        <button type="button" onclick="openProductModal('leave')" class="btn-tier-action btn-tier-secondary">Compare Pro Specs</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- TAB 3: Payroll Management System -->
-            <div class="product-view-panel" id="productPanelPayroll" role="tabpanel" style="display: none;">
-                <div class="product-hero-strip">
-                    <div class="product-hero-info">
-                        <span class="badge" style="background: rgba(79, 70, 229, 0.12); color: var(--tech-indigo); font-weight: 700; font-size: 11px; text-transform: uppercase;">
-                            <i class="fa-solid fa-money-check-dollar"></i> Automated Compensation Engine
-                        </span>
-                        <h3 style="font-size: 24px; font-weight: 800; color: var(--text-heading); margin: 8px 0 6px 0;">
-                            Payroll Management System
-                        </h3>
-                        <p style="font-size: 14px; color: var(--text-muted); line-height: 1.6; margin: 0; max-width: 820px;">
-                            Biometric attendance-synchronized compensation engine. Calculates salary structures, statutory deductions (PF, ESIC, PT, TDS), dynamic allowances, and net payouts based on biometric hours worked, approved leaves, and overtime. One-click monthly batch processing with PDF payslips.
-                        </p>
-                        <div class="product-chip-row" style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px;">
-                            <span class="feature-chip"><i class="fa-solid fa-calculator"></i> Attendance-Linked Net Pay</span>
-                            <span class="feature-chip"><i class="fa-solid fa-file-invoice-dollar"></i> One-Click Batch Run</span>
-                            <span class="feature-chip"><i class="fa-solid fa-file-pdf"></i> Downloadable PDF Payslips</span>
-                            <span class="feature-chip"><i class="fa-solid fa-scale-balanced"></i> Statutory Deductions</span>
-                        </div>
-                    </div>
-                    <div class="product-hero-action">
-                        <button type="button" class="btn btn-secondary" onclick="openProductModal('payroll')" style="font-size: 12.5px; font-weight: 700; white-space: nowrap;">
-                            <i class="fa-solid fa-table-columns"></i> View Full Tier Matrix
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 3 Edition Tiers Matrix for Payroll -->
-                <div class="editions-grid" style="margin-top: 24px;">
-                    <!-- Basic Edition -->
-                    <div class="edition-tier-card">
-                        <h4 class="tier-name">Basic Edition</h4>
-                        <p class="tier-target">Flat monthly salary calculations and individual payslip generation for small businesses.</p>
-                        <ul class="tier-features-list">
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Flat Base Salary Assignment</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Fixed Allowances &amp; Deductions Configuration</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Single-Employee Payslip Generation</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Monthly Payroll Register CSV Export</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Standard Printable Payslip View</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Basic Email Payslip Delivery</span></li>
-                        </ul>
-                        <button type="button" onclick="openProductModal('payroll')" class="btn-tier-action btn-tier-secondary">Compare Basic Specs</button>
-                    </div>
-
-                    <!-- Smart Edition (Highlighted) -->
-                    <div class="edition-tier-card highlighted">
-                        <div class="popular-badge">Most Popular</div>
-                        <h4 class="tier-name">Smart Edition</h4>
-                        <p class="tier-target">Dynamic compensation structures, automated biometric hours sync, and employee self-service.</p>
-                        <ul class="tier-features-list">
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span><strong>Everything in Basic Edition</strong></span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span><strong>Dynamic Salary Templates (% Basic, HRA, DA)</strong></span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Automated Biometric Attendance &amp; LOP Sync</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Statutory Deductions (PF, ESIC, PT, TDS)</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Employee Mobile Portal PDF Payslip Downloads</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Salary Revision History &amp; Effective Dates</span></li>
-                        </ul>
-                        <button type="button" onclick="openProductModal('payroll')" class="btn-tier-action btn-tier-primary">Compare Smart Specs</button>
-                    </div>
-
-                    <!-- Pro Edition -->
-                    <div class="edition-tier-card">
-                        <h4 class="tier-name">Pro Edition</h4>
-                        <p class="tier-target">Enterprise one-click batch processing, company-branded PDF payslips, and compliance registers.</p>
-                        <ul class="tier-features-list">
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span><strong>Everything in Smart Edition</strong></span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span><strong>1-Click Platform-Wide Batch Payroll Run</strong></span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Company-Branded PDF Payslips with QR Authentication</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Automated Batch Email Payslip Delivery</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Bank Transfer NEFT / RTGS Advice Sheet Generation</span></li>
-                            <li class="tier-feature-item"><i class="fa-solid fa-check"></i> <span>Statutory Compliance &amp; Multi-Department Ledgers</span></li>
-                        </ul>
-                        <button type="button" onclick="openProductModal('payroll')" class="btn-tier-action btn-tier-secondary">Compare Pro Specs</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Suitable to All Companies & Industries Block -->
-            <div class="industries-wrapper">
-                <div class="industries-header">
-                    <span class="section-badge" style="background: var(--tech-indigo-soft); color: var(--tech-indigo);">Universal Fit</span>
-                    <h3 style="font-size: 28px; font-weight: 800; color: var(--text-heading); margin-top: 6px;">Suitable to All Companies & Industries</h3>
-                    <p style="color: var(--text-muted); font-size: 14.5px; max-width: 680px; margin: 8px auto 0;">From single-counter retail shops to multi-branch enterprises, Curiosity HUB adapts to your specific organizational structure.</p>
-                </div>
-
-                <div class="industries-grid">
-                    <div class="industry-card">
-                        <div class="industry-icon-box"><i class="fa-solid fa-shop"></i></div>
-                        <h4 class="industry-title">Retail Stores & Chains</h4>
-                        <p class="industry-desc">Multi-counter fast face check-in for cashiers and sales associates. Centralized multi-store visibility for branch managers and franchise owners.</p>
-                    </div>
-
-                    <div class="industry-card">
-                        <div class="industry-icon-box"><i class="fa-solid fa-building"></i></div>
-                        <h4 class="industry-title">Corporate & Tech Offices</h4>
-                        <p class="industry-desc">Touchless lobby check-in using standard reception webcams. Seamless self-service portal for leave applications and monthly payslip downloads.</p>
-                    </div>
-
-                    <div class="industry-card">
-                        <div class="industry-icon-box"><i class="fa-solid fa-industry"></i></div>
-                        <h4 class="industry-title">Factories & Manufacturing</h4>
-                        <p class="industry-desc">High-speed shift changes with rotational and overnight shifts. Tough-environment reliability using existing computers with zero hardware breakage.</p>
-                    </div>
-
-                    <div class="industry-card">
-                        <div class="industry-icon-box"><i class="fa-solid fa-truck-fast"></i></div>
-                        <h4 class="industry-title">Field & Logistics Teams</h4>
-                        <p class="industry-desc">Mobile GPS geofencing with Haversine perimeter verification. Tamper-proof reverse geocoded street locations for distributed drivers and sales reps.</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Role-Based Access Control (RBAC) -->
-            <div style="margin-bottom: 24px; text-align: center;">
-                <span class="section-badge" style="background: var(--tech-indigo-soft); color: var(--tech-indigo);">Governance & Access</span>
-                <h3 style="font-size: 26px; font-weight: 800; margin-top: 6px;">Role-Based Access Control (RBAC)</h3>
-                <p style="color: var(--text-muted); font-size: 14px; max-width: 600px; margin: 6px auto 32px;">Segregation of duties across four specialized organizational roles.</p>
-            </div>
-
-            <div class="roles-grid">
-                <div class="role-card">
-                    <div class="role-icon-avatar"><i class="fa-solid fa-building-user"></i></div>
-                    <h4 class="role-card-title">Organization Admin</h4>
-                    <p class="role-card-desc">Full governance over tenant configuration, shift timing rules, security cooldowns, company branding, and audit logs.</p>
-                </div>
-                <div class="role-card">
-                    <div class="role-icon-avatar"><i class="fa-solid fa-user-tie"></i></div>
-                    <h4 class="role-card-title">HR / Payroll Manager</h4>
-                    <p class="role-card-desc">Employee onboarding, salary template design, monthly payroll batch execution, leave ledger oversight, and payslip generation.</p>
-                </div>
-                <div class="role-card">
-                    <div class="role-icon-avatar"><i class="fa-solid fa-clipboard-user"></i></div>
-                    <h4 class="role-card-title">Shift Supervisor</h4>
-                    <p class="role-card-desc">Departmental floor management, live scanner kiosk supervision, attendance regularizations, and daily rosters.</p>
-                </div>
-                <div class="role-card">
-                    <div class="role-icon-avatar"><i class="fa-solid fa-user-check"></i></div>
-                    <h4 class="role-card-title">Employee</h4>
-                    <p class="role-card-desc">Personal self-service portal, mobile GPS clock-in, leave application submission, shift calendar, and monthly payslip downloads.</p>
-                </div>
-            </div>
+<!-- 8. ROI CALCULATOR -->
+<section class="section" id="roi" aria-labelledby="roiHeading">
+  <div class="container grid-2" style="align-items:center;">
+    <div>
+      <span class="eyebrow">Savings Estimator</span>
+      <h2 id="roiHeading">Estimate what biometric boxes &amp; time leakage cost you</h2>
+      <p class="lead">Adjust your team size and branch count to see an illustrative hardware and time estimate. <span class="placeholder-tag">Illustrative formula estimate</span></p>
+      <div class="form-grid mt-2">
+        <div class="field">
+          <label for="roiStaffCount">Number of employees</label>
+          <input type="number" id="roiStaffCount" min="1" max="5000" value="40" oninput="updateHomeRoi()">
         </div>
-    </section>
-
-    <!-- Structured SEO FAQ Section with Schema.org FAQPage -->
-    {% include "components/seo_faq_section.html" %}
-
-    <!-- ========================================================================= -->
-    <!-- CONTACT US (AHMEDABAD, GUJARAT)                                           -->
-    <!-- ========================================================================= -->
-    <section class="section-block" id="contact">
-        <div class="container">
-            <div class="section-title-wrapper">
-                <span class="section-badge">Get in Touch</span>
-                <h2 class="section-heading">Connect with Curiosity HUB</h2>
-                <p class="section-subtext">Have questions about our Employee Management System or ready to deploy for your organization? Reach out to our Ahmedabad team.</p>
-            </div>
-
-            <div class="contact-box">
-                <div class="contact-grid">
-                    <!-- Left Column: Direct Info -->
-                    <div class="contact-info-col">
-                        <div>
-                            <div class="contact-info-header">
-                                <h3>Curiosity HUB</h3>
-                                <p>SaaS Software Development & Digital Content Design Company</p>
-                            </div>
-
-                            <div class="contact-items-stack">
-                                <!-- Location: Ahmedabad -->
-                                <div class="contact-row-item">
-                                    <div class="contact-icon-box">
-                                        <i class="fa-solid fa-location-dot"></i>
-                                    </div>
-                                    <div>
-                                        <div class="contact-field-label">Headquarters</div>
-                                        <div class="contact-field-val">Ahmedabad, Gujarat, India</div>
-                                    </div>
-                                </div>
-
-                                <!-- Email -->
-                                <div class="contact-row-item">
-                                    <div class="contact-icon-box">
-                                        <i class="fa-solid fa-envelope"></i>
-                                    </div>
-                                    <div>
-                                        <div class="contact-field-label">Email Inquiries</div>
-                                        <div class="contact-field-val">
-                                            <a href="mailto:curiosityhubahd@gmail.com">curiosityhubahd@gmail.com</a>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Mobile -->
-                                <div class="contact-row-item">
-                                    <div class="contact-icon-box">
-                                        <i class="fa-solid fa-phone"></i>
-                                    </div>
-                                    <div>
-                                        <div class="contact-field-label">Direct Contact / WhatsApp</div>
-                                        <div class="contact-field-val">
-                                            <a href="tel:+918866868245">+91 8866868245</a>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div style="margin-top: 36px; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, 0.1);">
-                            <span style="font-size: 13px; color: #94A3B8; display: block; margin-bottom: 6px;">
-                                <i class="fa-solid fa-clock" style="color: #FB923C; margin-right: 6px;"></i> Business Hours: Monday – Saturday (9:30 AM – 6:30 PM IST)
-                            </span>
-                            <span style="font-size: 12.5px; color: #64748B;">
-                                Quick turnarounds & dedicated client onboarding support.
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Right Column: Interactive Form -->
-                    <div class="contact-form-col">
-                        <h3>Send Us a Message</h3>
-                        <p>Fill out the details below and our team will get in touch with you promptly.</p>
-
-                        <form id="inquiryForm" onsubmit="handleInquirySubmit(event)">
-                            <div class="form-grid-2">
-                                <div class="form-group">
-                                    <label class="form-label" for="inqName">Your Name *</label>
-                                    <input type="text" id="inqName" class="form-control" placeholder="e.g. Chirag Patel" required>
-                                </div>
-                                <div class="form-group">
-                                    <label class="form-label" for="inqCompany">Company Name *</label>
-                                    <input type="text" id="inqCompany" class="form-control" placeholder="e.g. Acme Enterprises" required>
-                                </div>
-                            </div>
-
-                            <div class="form-grid-2">
-                                <div class="form-group">
-                                    <label class="form-label" for="inqEmail">Work Email *</label>
-                                    <input type="email" id="inqEmail" class="form-control" placeholder="name@company.com" required>
-                                </div>
-                                <div class="form-group">
-                                    <label class="form-label" for="inqPhone">Mobile Number *</label>
-                                    <input type="tel" id="inqPhone" class="form-control" placeholder="e.g. +91 98765 43210" required>
-                                </div>
-                            </div>
-
-                            <div class="form-group">
-                                <label class="form-label" for="inqEdition">Interested Software Edition</label>
-                                <select id="inqEdition" class="form-control">
-                                    <option value="Smart" selected>Smart Edition (Shifts, GPS Geofencing & Leaves)</option>
-                                    <option value="Pro">Pro Edition (Automated Payroll & Live HUD)</option>
-                                    <option value="Basic">Basic Edition (Core Biometrics & Attendance)</option>
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label class="form-label" for="inqMessage">Message / Requirements</label>
-                                <textarea id="inqMessage" class="form-control" rows="3" placeholder="Tell us about your team size, locations, or specific workflow needs..."></textarea>
-                            </div>
-
-                            <div id="formFeedback" style="display: none; padding: 12px; border-radius: var(--radius-sm); margin-bottom: 16px; font-size: 13.5px;"></div>
-
-                            <button type="submit" id="btnSubmitInquiry" class="btn-submit-inquiry">
-                                <i class="fa-solid fa-paper-plane"></i>
-                                <span>Submit Inquiry to Curiosity HUB</span>
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            </div>
+        <div class="form-grid form-grid-2">
+          <div class="field">
+            <label for="roiLeakMins">Est. minutes saved / staff / day</label>
+            <input type="number" id="roiLeakMins" min="0" max="60" value="10" oninput="updateHomeRoi()">
+          </div>
+          <div class="field">
+            <label for="roiHwCount">Branches / devices avoided</label>
+            <input type="number" id="roiHwCount" min="1" max="200" value="2" oninput="updateHomeRoi()">
+          </div>
         </div>
-    </section>
-    </main>
-
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="container">
-            <div class="footer-grid">
-                <div class="footer-brand-col">
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <div class="brand-icon" style="width: 38px; height: 38px; font-size: 16px;">
-                            <i class="fa-solid fa-cube"></i>
-                        </div>
-                        <span style="font-family: var(--font-display); font-size: 20px; font-weight: 800; color: #FFFFFF;">Curiosity HUB</span>
-                    </div>
-                    <p>
-                        High-performance SaaS employee management, zero-hardware AI facial recognition attendance, and automated payroll systems. Engineered in Ahmedabad, Gujarat, India.
-                    </p>
-                </div>
-
-                <div class="footer-col">
-                    <h4>Products &amp; Solutions</h4>
-                    <ul class="footer-links">
-                        <li><a href="/cloud-face-recognition-attendance">Face based Attendance System</a></li>
-                        <li><a href="/tablet-mobile-attendance-kiosk">Tablet &amp; Mobile Kiosk</a></li>
-                        <li><a href="/zero-hardware-time-tracking">Zero-Hardware Time Tracking</a></li>
-                        <li><a href="/leave-management-software">Leave Management Software</a></li>
-                        <li><a href="/automated-payroll-software">Payroll Management System</a></li>
-                        <li><a href="/face-attendance-software-ahmedabad">Ahmedabad HR &amp; Attendance</a></li>
-                        <li><a href="#about">About Us</a></li>
-                        <li><a href="#contact">Contact Us</a></li>
-                    </ul>
-                </div>
-
-                <div class="footer-col">
-                    <h4>Comparison &amp; Free Tools</h4>
-                    <ul class="footer-links">
-                        <li><a href="/saas-vs-hardware-attendance">SaaS vs. Biometric Machine</a></li>
-                        <li><a href="/tools/attendance-roi-calculator">Attendance ROI Calculator</a></li>
-                        <li><a href="/resources/attendance-policy-template">Attendance Policy Template</a></li>
-                        <li><a href="/resources/holiday-calendar-2026">2026 Holiday Calendar</a></li>
-                        <li><a href="/compare-editions">Edition Comparison Matrix</a></li>
-                        <li><a href="/onboarding-guide">Quick Onboarding Guide</a></li>
-                    </ul>
-                </div>
-
-                <div class="footer-col">
-                    <h4>Product Editions</h4>
-                    <ul class="footer-links">
-                        <li><a href="/compare-editions">Basic Edition (Core Attendance)</a></li>
-                        <li><a href="/compare-editions">Smart Edition (Shifts &amp; GPS)</a></li>
-                        <li><a href="/compare-editions">Pro Edition (Payroll System)</a></li>
-                        <li><a href="javascript:void(0)" onclick="openFreeDemoModal()">7-Day Free Trial</a></li>
-                        <li><a href="#faq">Frequently Asked Questions</a></li>
-                    </ul>
-                </div>
-
-                <div class="footer-col">
-                    <h4>Trust &amp; Governance</h4>
-                    <ul class="footer-links">
-                        <li><a href="/saas" target="_blank" rel="noopener noreferrer">SaaS Organization Sign-In</a></li>
-                        <li><a href="/biometric-data-policy">Biometric Data &amp; DPDP Policy</a></li>
-                        <li><a href="/privacy-policy">Privacy Policy</a></li>
-                        <li><a href="/terms">Terms of Service</a></li>
-                        <li><a href="#contact">Inquire for Deployment</a></li>
-                        <li><a href="/sitemap.xml" target="_blank">XML Sitemap</a></li>
-                    </ul>
-                </div>
-            </div>
-
-            <div class="footer-bottom">
-                <div>
-                    &copy; 2026 Curiosity HUB. All rights reserved. &bull; Ahmedabad, Gujarat, India.
-                </div>
-                <div style="display: flex; gap: 18px;">
-                    <a href="/saas" target="_blank" rel="noopener noreferrer">SaaS Portal</a>
-                    <a href="/privacy-policy">Privacy</a>
-                    <a href="/terms">Terms</a>
-                    <a href="/biometric-data-policy">Biometrics &amp; DPDP</a>
-                    <a href="#mainNav">Back to Top &uarr;</a>
-                </div>
-            </div>
+      </div>
+    </div>
+    <div class="card card-highlight">
+      <h3>Estimated Impact (Based on Your Inputs)</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0;">
+        <div style="padding:16px;background:var(--primary-soft);border-radius:10px;">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--muted);">Hardware Capex Avoided*</div>
+          <div id="roiOutHardware" style="font-size:1.7rem;font-weight:800;color:var(--primary);margin-top:4px;">₹30,000</div>
         </div>
-    </footer>
+        <div style="padding:16px;background:var(--bg-subtle);border:1px solid var(--border);border-radius:10px;">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--muted);">Est. Time Saved (26 days)</div>
+          <div id="roiOutMonthly" style="font-size:1.7rem;font-weight:800;color:var(--navy);margin-top:4px;">173 hrs/mo</div>
+        </div>
+      </div>
+      <p style="font-size:0.82rem;margin-bottom:14px;">*Assumes ₹15,000 placeholder per wall biometric device avoided. Want full shift &amp; overtime calculation?</p>
+      <a href="/tools/attendance-roi-calculator" class="btn btn-secondary">Open Full ROI Calculator &rarr;</a>
+    </div>
+  </div>
+</section>
 
-    {% include "components/lightbox_modal.html" %}
+<!-- 9. PLAN COMPARISON -->
+<section class="section section-subtle" id="plans" aria-labelledby="plansHeading">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Editions</span>
+      <h2 id="plansHeading">Choose Basic, Smart, or Pro</h2>
+      <p class="lead">Start with a 7-day free Pro Edition trial. Pricing is custom to your team size—message or DM us for a quote.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th>Basic Edition</th>
+            <th style="background:var(--primary-soft);color:var(--primary);">Smart Edition</th>
+            <th>Pro Edition</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Face Attendance &amp; Shifts</strong></td>
+            <td>Included</td>
+            <td>Included</td>
+            <td>Included</td>
+          </tr>
+          <tr>
+            <td><strong>Android App &amp; Branch GPS Geofencing</strong></td>
+            <td>Supported (plan limits apply)</td>
+            <td>Supported</td>
+            <td>Supported</td>
+          </tr>
+          <tr>
+            <td><strong>Anti-Spoofing Settings Toggle</strong></td>
+            <td>Configurable in settings</td>
+            <td>Configurable in settings</td>
+            <td>Configurable in settings</td>
+          </tr>
+          <tr>
+            <td><strong>Leave Management &amp; April FY Engine</strong></td>
+            <td>Not included</td>
+            <td><strong>Included</strong></td>
+            <td><strong>Included</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Payroll Batch Run &amp; PDF Payslips</strong></td>
+            <td>Not included</td>
+            <td>Not included</td>
+            <td><strong>Included</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Offline Check-In Mode</strong></td>
+            <td>Not available (requires internet)</td>
+            <td>Not available (requires internet)</td>
+            <td>Not available (requires internet)</td>
+          </tr>
+          <tr>
+            <td><strong>Pricing</strong></td>
+            <td colspan="3"><strong>Contact / DM for pricing</strong> (<a href="https://wa.me/918866868245" target="_blank" rel="noopener noreferrer">WhatsApp</a> or <a href="#contact">Contact form</a>) &bull; <span class="placeholder-tag">[CONFIRM: Pricing]</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="text-center mt-3">
+      <a href="/compare-editions" class="btn btn-secondary">View Full Edition Matrix &rarr;</a>
+    </div>
+  </div>
+</section>
 
-    <script src="/static/js/onboarding_guide.js?v=2.1"></script>
-    <script src="/static/js/landing.js?v=2.1"></script>
+<!-- 10. DATA PRIVACY -->
+<section class="section" aria-labelledby="privacyHeading">
+  <div class="container grid-2" style="align-items:center;">
+    <div>
+      <span class="eyebrow">Privacy &amp; Control</span>
+      <h2 id="privacyHeading">Clear rules for employee face &amp; GPS data</h2>
+      <p class="lead">Built with separate company workspaces, encrypted HTTPS transport, and straightforward data deletion controls.</p>
+      <ul style="padding-left:18px;color:var(--text);">
+        <li><strong>Separate company workspaces:</strong> Each organization's staff, attendance, and payroll data stays isolated.</li>
+        <li><strong>Foreground GPS only:</strong> Location is checked during check-in/out when branch geofencing is enabled.</li>
+        <li><strong>Easy data removal:</strong> Admins can delete staff records anytime, or users can request data removal by email.</li>
+      </ul>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px;">
+        <a href="/privacy-policy" class="btn btn-secondary btn-sm">Privacy Policy</a>
+        <a href="/biometric-data-policy" class="btn btn-secondary btn-sm">Biometric Data Policy</a>
+        <a href="/technology" class="btn btn-secondary btn-sm">Technical Architecture</a>
+      </div>
+    </div>
+    <div class="card">
+      <h3>What Curiosity HUB Does Not Do</h3>
+      <ul style="padding-left:18px;margin-bottom:0;color:var(--muted);">
+        <li>We do not sell or share employee attendance or face data with third-party advertisers.</li>
+        <li>We do not track GPS continuously in the background for standard check-in/out.</li>
+        <li>We do not use shared cross-company logins—every business receives its own portal URL and Organization Code.</li>
+      </ul>
+    </div>
+  </div>
+</section>
 
-    {% include "components/demo_modal.html" %}
+<!-- 11. FAQ -->
+<div class="section-subtle">
+  {% include "components/seo_faq_section.html" %}
+</div>
 
-    {% include "components/guide_modal.html" %}
+<!-- 12. TRIAL & CONTACT -->
+<section class="section" id="contact" aria-labelledby="contactHeading">
+  <div class="container">
+    <div class="card card-highlight mb-4" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;background:var(--primary-soft);">
+      <div>
+        <h2 style="margin-bottom:6px;font-size:1.5rem;">Try Pro Edition free for 7 days</h2>
+        <p class="mb-0">Instant workspace with Attendance, Branch Geofencing, Leave Management, and Payroll enabled.</p>
+      </div>
+      <a href="/free-trial" class="btn btn-primary btn-lg">Start 7-day free trial</a>
+    </div>
 
-    {% include "components/product_modal.html" %}
-</body>
-</html>
+    <div class="grid-2" style="margin-top:32px;align-items:start;">
+      <div class="card" style="background:var(--navy);color:#fff;">
+        <span class="eyebrow" style="background:rgba(37,99,235,0.22);color:#93c5fd;border-color:rgba(147,197,253,0.35);">Contact Ahmedabad Team</span>
+        <h2 id="contactHeading" style="color:#fff;">Talk to Curiosity HUB</h2>
+        <p style="color:#cbd5e1;">Questions about editions, multi-branch deployment, or pricing? Reach us directly by WhatsApp, phone, or email.</p>
+        <ul style="list-style:none;padding:0;margin:20px 0 0;display:flex;flex-direction:column;gap:14px;color:#e2e8f0;">
+          <li><strong>Location:</strong> Ahmedabad, Gujarat, India</li>
+          <li><strong>Phone / WhatsApp:</strong> <a href="tel:+918866868245" style="color:#93c5fd;">+91 8866868245</a></li>
+          <li><strong>Email:</strong> <a href="mailto:curiosityhubahd@gmail.com" style="color:#93c5fd;">curiosityhubahd@gmail.com</a></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:1.35rem;">Send Us a Message</h3>
+        <p>Fill your details below to prepare a ready-to-send WhatsApp or email inquiry.</p>
+        <form id="inquiryForm" class="form-grid" onsubmit="handleInquirySubmit(event)" novalidate>
+          <div style="position:absolute;left:-9999px;" aria-hidden="true">
+            <label for="inqWebsite">Leave blank</label>
+            <input type="text" id="inqWebsite" name="website" tabindex="-1" autocomplete="off">
+          </div>
+          <div class="form-grid form-grid-2">
+            <div class="field">
+              <label for="inqName">Your Name *</label>
+              <input type="text" id="inqName" placeholder="e.g. Chirag Patel" required>
+            </div>
+            <div class="field">
+              <label for="inqCompany">Company Name *</label>
+              <input type="text" id="inqCompany" placeholder="e.g. Acme Retail Pvt Ltd" required>
+            </div>
+          </div>
+          <div class="form-grid form-grid-2">
+            <div class="field">
+              <label for="inqEmail">Work Email *</label>
+              <input type="email" id="inqEmail" placeholder="name@company.com" required>
+            </div>
+            <div class="field">
+              <label for="inqPhone">Mobile Number *</label>
+              <input type="tel" id="inqPhone" placeholder="+91 98765 43210" required>
+            </div>
+          </div>
+          <div class="field">
+            <label for="inqEdition">Edition Interest</label>
+            <select id="inqEdition">
+              <option value="Smart">Smart Edition (Attendance + Leave Management)</option>
+              <option value="Pro" selected>Pro Edition (Full Attendance, Leave &amp; Payroll)</option>
+              <option value="Basic">Basic Edition (Core Attendance)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="inqMessage">Requirements</label>
+            <textarea id="inqMessage" rows="3" placeholder="Tell us your staff count, number of branches, or questions..."></textarea>
+          </div>
+          <div id="formFeedback" class="alert" hidden></div>
+          <button type="submit" id="btnSubmitInquiry" class="btn btn-primary">Prepare Inquiry Message</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

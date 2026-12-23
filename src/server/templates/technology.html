@@ -1,0 +1,62 @@
+{% extends "public_base.html" %}
+
+{% block extra_jsonld %}
+,{
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://curiosityhub.co.in/"},
+    {"@type": "ListItem", "position": 2, "name": "Technology & Security", "item": "https://curiosityhub.co.in/technology"}
+  ]
+}
+{% endblock %}
+
+{% block content %}
+<section class="hero" aria-labelledby="techHeading">
+  <div class="container" style="max-width:880px;">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/?view=landing">Home</a> <span aria-hidden="true">/</span> <span>Technology &amp; Architecture</span>
+    </nav>
+    <span class="eyebrow">System Architecture</span>
+    <h1 id="techHeading">How Curiosity HUB Works Under the Hood</h1>
+    <p class="lead mb-0">Technical overview for IT teams, security reviewers, and operations leads evaluating face vector matching, anti-spoofing, GPS verification, and multi-tenant isolation.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container grid-2">
+    <div class="card">
+      <h2>1. 128-Dimensional Face Embedding Engine</h2>
+      <p>Enrolled multi-angle photos (front, slight left, slight right) are processed into 128-dimensional Euclidean vector embeddings partitioned per tenant in memory (<code>tenant_id</code> isolated matrices).</p>
+      <p class="mb-0">During recognition, camera frames are matched against only the active organization's enrolled vectors using Euclidean distance thresholding.</p>
+    </div>
+
+    <div class="card">
+      <h2>2. Optional Anti-Spoofing &amp; Liveness Checks</h2>
+      <p>Administrators can enable anti-spoofing checks in organization settings. The pipeline evaluates image texture, 2D Fast Fourier Transform (FFT) spectral patterns, chromatic distribution, and multi-frame motion scoring.</p>
+      <p class="mb-0">Configurable per tenant depending on camera environment and lighting conditions.</p>
+    </div>
+
+    <div class="card">
+      <h2>3. Per-Branch GPS Geofencing &amp; Mock Detection</h2>
+      <p>Each branch stores latitude, longitude, allowed radius (meters), and an independent geofencing toggle. The backend validates employee check-ins against their assigned branch using Haversine great-circle distance and device GPS accuracy thresholds.</p>
+      <p class="mb-0">The Android client reads native location flags to help reduce mock-location fraud during check-in and check-out.</p>
+    </div>
+
+    <div class="card">
+      <h2>4. Alternating Punch State Machine</h2>
+      <p>Attendance logs track IN and OUT events cleanly across mobile check-ins, reception webcam captures, and manual HR overrides, supporting multiple daily shifts while blocking duplicate consecutive punches or check-out without an active check-in.</p>
+    </div>
+
+    <div class="card">
+      <h2>5. Multi-Tenant Isolation &amp; Authentication</h2>
+      <p>All organization records—employees, branches, shifts, attendance, leave ledgers, and payroll runs—are scoped by relational <code>tenant_id</code> keys inside MySQL and accessed through role-gated JWT sessions (Super Admin, Tenant Admin, HR/Teacher, Employee).</p>
+    </div>
+
+    <div class="card">
+      <h2>6. Deployment Requirements &amp; Connectivity</h2>
+      <p>Web dashboards and reception webcam terminals run in modern desktop/Android browsers over HTTPS. The Android app requires internet connectivity for authentication, attendance verification, and leave/payroll sync.</p>
+      <p class="mb-0"><a href="/biometric-data-policy">Read our Biometric Data &amp; DPDP Policy &rarr;</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

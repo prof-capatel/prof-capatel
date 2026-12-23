@@ -4,17 +4,20 @@ Provides OTP generation, verification, and automated 7-day Pro Edition corporate
 """
 
 import re
+import json
 import time
 import uuid
 import secrets
 import logging
 from datetime import timedelta
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
+from src.config import DATA_DIR
 from src.database.session import (
     get_db,
     seed_default_leave_types,
@@ -25,47 +28,33 @@ from src.database.models import (
     SystemBranding,
     User,
     AuditLog,
-    WorkShift,
     CompanyLocation,
-    DesignationMaster,
-    Department,
 )
 from src.utils.auth_utils import hash_password, verify_password
 from src.server.rbac_middleware import create_access_token
 from src.utils.timezone import get_ist_now
-from src.utils.email import send_otp_email, send_demo_welcome_email
+from src.utils.email import send_otp_email, send_demo_welcome_email, send_email
+from src.utils.rate_limit import PersistentRateLimiter, get_client_ip
 
 logger = logging.getLogger("api_demo")
 
 router = APIRouter(prefix="/api/v1/demo", tags=["Free Demo Self-Service"])
+contact_router = APIRouter(prefix="/api/v1", tags=["Public Contact"])
 
 # In-memory OTP store: email.lower() -> {otp_hash, name, company_name, mobile, created_at, attempts}
 _OTP_STORE: Dict[str, Dict[str, Any]] = {}
 
-# In-memory Rate Limiter: key -> list of float timestamps
-# Keyed by both ip:client_ip and email:client_email
-_RATE_LIMIT_STORE: Dict[str, List[float]] = {}
+_LIMITER = PersistentRateLimiter()
 
 MAX_OTP_PER_WINDOW = 3
-RATE_WINDOW_SECONDS = 600  # 10 minutes
-OTP_TTL_SECONDS = 600      # 10 minutes
+RATE_WINDOW_SECONDS = 600   # 10 minutes
+MAX_OTP_PER_HOUR = 8
+HOUR_WINDOW_SECONDS = 3600
+OTP_COOLDOWN_SECONDS = 45
+OTP_TTL_SECONDS = 600       # 10 minutes
 MAX_OTP_ATTEMPTS = 5
 
-
-def _is_rate_limited(key: str) -> bool:
-    """Checks if key (IP or email) has exceeded max OTP requests within window."""
-    now = time.time()
-    cutoff = now - RATE_WINDOW_SECONDS
-    history = _RATE_LIMIT_STORE.get(key, [])
-    # Prune old timestamps
-    history = [t for t in history if t > cutoff]
-    _RATE_LIMIT_STORE[key] = history
-    return len(history) >= MAX_OTP_PER_WINDOW
-
-
-def _record_rate_hit(key: str):
-    now = time.time()
-    _RATE_LIMIT_STORE.setdefault(key, []).append(now)
+MAX_CONTACT_PER_WINDOW = 3
 
 
 EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
@@ -79,10 +68,29 @@ class DemoOtpRequest(BaseModel):
     company_name: str = Field(..., min_length=2, max_length=120)
     mobile: str = Field(..., min_length=7, max_length=20)
     email: str = Field(..., min_length=5, max_length=150)
+    website: Optional[str] = Field(default="", max_length=200)
 
     @field_validator("email")
     @classmethod
     def validate_email(cls, v: str) -> str:
+        v_clean = v.strip().lower()
+        if not EMAIL_REGEX.match(v_clean):
+            raise ValueError("Invalid email address format")
+        return v_clean
+
+
+class ContactInquiryRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=100)
+    company_name: str = Field(..., min_length=2, max_length=120)
+    email: str = Field(..., min_length=5, max_length=150)
+    phone: str = Field(..., min_length=7, max_length=20)
+    edition: str = Field(default="Pro", max_length=40)
+    message: Optional[str] = Field(default="", max_length=1500)
+    website: Optional[str] = Field(default="", max_length=200)
+
+    @field_validator("email")
+    @classmethod
+    def validate_contact_email(cls, v: str) -> str:
         v_clean = v.strip().lower()
         if not EMAIL_REGEX.match(v_clean):
             raise ValueError("Invalid email address format")
@@ -124,22 +132,39 @@ def _generate_clean_slug(company_name: str, db: Session) -> str:
 @router.post("/request-otp")
 def request_demo_otp(payload: DemoOtpRequest, request: Request):
     """
-    Validates user contact info, generates a 6-digit OTP, and dispatches it via AWS SES SMTP.
-    Enforces anti-abuse rate limits on both client IP and email.
+    Validates user contact info, enforces honeypot + persistent rate limits/cooldown,
+    generates a 6-digit OTP, and dispatches it via AWS SES SMTP.
     """
-    client_ip = request.client.host if request.client else "unknown"
+    if payload.website and payload.website.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Unable to process request.",
+        )
+
+    client_ip = get_client_ip(request)
     clean_email = payload.email.strip().lower()
     clean_name = payload.name.strip()
     clean_company = payload.company_name.strip()
     clean_mobile = payload.mobile.strip()
 
-    ip_key = f"ip:{client_ip}"
-    email_key = f"email:{clean_email}"
+    ip_key = f"otp_ip:{client_ip}"
+    email_key = f"otp_email:{clean_email}"
 
-    if _is_rate_limited(ip_key) or _is_rate_limited(email_key):
+    wait_sec = _LIMITER.check_cooldown(email_key, OTP_COOLDOWN_SECONDS)
+    if wait_sec > 0:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many demo requests. Please wait a few minutes before trying again.",
+            detail=f"Please wait {wait_sec}s before requesting a new verification code.",
+        )
+
+    if (
+        _LIMITER.is_rate_limited(ip_key, MAX_OTP_PER_WINDOW, RATE_WINDOW_SECONDS)
+        or _LIMITER.is_rate_limited(email_key, MAX_OTP_PER_WINDOW, RATE_WINDOW_SECONDS)
+        or _LIMITER.is_rate_limited(ip_key, MAX_OTP_PER_HOUR, HOUR_WINDOW_SECONDS)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many trial requests. Please wait a few minutes before trying again.",
         )
 
     # Generate 6-digit cryptographic OTP
@@ -155,8 +180,8 @@ def request_demo_otp(payload: DemoOtpRequest, request: Request):
         "attempts": 0,
     }
 
-    _record_rate_hit(ip_key)
-    _record_rate_hit(email_key)
+    _LIMITER.record_hit(ip_key, HOUR_WINDOW_SECONDS)
+    _LIMITER.record_hit(email_key, HOUR_WINDOW_SECONDS)
 
     # Dispatch OTP via AWS SES
     email_sent = send_otp_email(to_email=clean_email, recipient_name=clean_name, otp_code=otp_code)
@@ -373,4 +398,81 @@ def verify_otp_and_provision(
         "login_url": f"/login/{new_tenant.slug}",
         "portal_url": f"/portal/{new_tenant.slug}",
         "redirect_url": "/dashboard",
+    }
+
+
+@contact_router.post("/contact")
+def submit_contact_inquiry(payload: ContactInquiryRequest, request: Request):
+    """
+    Receives public Contact Us inquiries with honeypot + persistent rate limiting.
+    Saves to data/contact_inquiries.jsonl without mutating core database schema,
+    and dispatches notification email in production hosts (skipped on localhost tests).
+    """
+    if payload.website and payload.website.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Unable to process request.",
+        )
+
+    client_ip = get_client_ip(request)
+    ip_key = f"contact_ip:{client_ip}"
+    if _LIMITER.is_rate_limited(ip_key, MAX_CONTACT_PER_WINDOW, RATE_WINDOW_SECONDS):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many inquiries sent recently. Please message us on WhatsApp (+91 8866868245) or try again shortly.",
+        )
+
+    now_ist = get_ist_now()
+    clean_name = payload.name.strip()
+    clean_company = payload.company_name.strip()
+    clean_email = payload.email.strip().lower()
+    clean_phone = payload.phone.strip()
+    clean_edition = (payload.edition or "Pro").strip()
+    clean_msg = (payload.message or "").strip()
+
+    entry = {
+        "timestamp_ist": now_ist.strftime("%Y-%m-%d %H:%M:%S"),
+        "ip": client_ip,
+        "name": clean_name,
+        "company_name": clean_company,
+        "email": clean_email,
+        "phone": clean_phone,
+        "edition": clean_edition,
+        "message": clean_msg,
+    }
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    log_path = DATA_DIR / "contact_inquiries.jsonl"
+    with open(log_path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+    _LIMITER.record_hit(ip_key, HOUR_WINDOW_SECONDS)
+
+    hostname = (request.url.hostname or "").lower()
+    if hostname not in ("localhost", "127.0.0.1", "testserver"):
+        try:
+            body_txt = (
+                f"New Website Inquiry from {clean_name} ({clean_company})\n"
+                f"Email: {clean_email}\nPhone: {clean_phone}\n"
+                f"Edition: {clean_edition}\nMessage: {clean_msg or '-'}\n"
+            )
+            send_email(
+                to_email="curiosityhubahd@gmail.com",
+                subject=f"Curiosity HUB Inquiry — {clean_company} ({clean_edition})",
+                html_content=f"<pre style='font-family:sans-serif;'>{body_txt}</pre>",
+                text_content=body_txt,
+            )
+        except Exception as exc:
+            logger.warning(f"Contact email dispatch warning: {exc}")
+    else:
+        logger.info(f"[LOCAL INQUIRY LOGGED] {clean_company} <{clean_email}> (email dispatch skipped on localhost)")
+
+    wa_text = (
+        f"Hello Curiosity HUB, I am {clean_name} from {clean_company} "
+        f"(Email: {clean_email}, Phone: {clean_phone}). Edition: {clean_edition}."
+        + (f" Notes: {clean_msg}" if clean_msg else "")
+    )
+    return {
+        "status": "success",
+        "message": f"Thank you, {clean_name}. Your inquiry for {clean_company} has been recorded.",
+        "whatsapp_url": f"https://wa.me/918866868245?text={quote(wa_text)}",
     }

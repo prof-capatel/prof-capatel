@@ -1,0 +1,114 @@
+{% extends "public_base.html" %}
+
+{% block extra_jsonld %}
+,{
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://curiosityhub.co.in/"},
+    {"@type": "ListItem", "position": 2, "name": "Android Mobile App", "item": "https://curiosityhub.co.in/mobile-app"}
+  ]
+}
+{% endblock %}
+
+{% block content %}
+<section class="hero" aria-labelledby="mobileHeroHeading">
+  <div class="container hero-grid">
+    <div>
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="/?view=landing">Home</a> <span aria-hidden="true">/</span> <span>Android Mobile App</span>
+      </nav>
+      <span class="eyebrow">Android App on Google Play</span>
+      <h1 id="mobileHeroHeading">Biometric Attendance System for Android</h1>
+      <p class="lead">
+        Employees mark face attendance with an optional strict branch GPS geofence, review punch logs and monthly salary summaries, and apply for leave right from their Android phone.
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:20px 0;">
+        <a href="https://play.google.com/store/apps/details?id=com.curiosityhubnew.app" target="_blank" rel="noopener noreferrer" aria-label="Download Biometric Attendance System on Google Play">
+          <img src="/static/img/google-play-badge.svg" alt="Get it on Google Play" width="190" height="57">
+        </a>
+        <a href="/free-trial" class="btn btn-primary btn-lg">Start 7-day free trial</a>
+      </div>
+
+      <!-- Desktop QR Card -->
+      <div class="card qr-card" style="width:fit-content;padding:16px 20px;margin-top:16px;">
+        <img src="/static/img/mobile-app-qr.png" alt="QR code to install Biometric Attendance System from Google Play" width="128" height="128">
+        <span style="font-size:0.82rem;font-weight:700;color:var(--navy);">Scan with your Android phone</span>
+      </div>
+    </div>
+
+    <div class="grid-2" style="gap:16px;align-items:start;">
+      <div style="border:5px solid var(--navy);border-radius:24px;overflow:hidden;background:#fff;box-shadow:var(--shadow-md);">
+        <img src="/static/img/mobile/m05_presence_radar.webp" alt="Android app Presence screen showing geofence status and Tap to Check-In button" width="738" height="1435">
+      </div>
+      <div style="border:5px solid var(--navy);border-radius:24px;overflow:hidden;background:#fff;box-shadow:var(--shadow-md);margin-top:24px;">
+        <img src="/static/img/mobile/m07_leave_quotas.webp" alt="Android app Leaves tab displaying annual leave quotas and balances" width="738" height="1435">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="whoUsesHeading">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Built for Every Role</span>
+      <h2 id="whoUsesHeading">What Employees &amp; Admins Can Do</h2>
+      <p class="lead">One Android app connects each user to their organization's dedicated workspace.</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>For Employees</h3>
+        <ul style="padding-left:18px;color:var(--text);margin-bottom:0;">
+          <li><strong>Face Check-In &amp; Check-Out:</strong> Mark attendance quickly using the front camera, with optional strict branch GPS perimeter enforcement.</li>
+          <li><strong>Multiple Daily Punches:</strong> Check in and out across breaks or field visits in clean alternating IN &rarr; OUT order.</li>
+          <li><strong>Leave Quotas &amp; Requests:</strong> View Casual, Medical, and Earned balances and submit full-day or half-day leave applications.</li>
+          <li><strong>Wages &amp; Shift History:</strong> Check logged shift hours, overtime, and monthly salary estimation summaries.</li>
+          <li><strong>Face or Password Login &amp; Theme Mode:</strong> Switch between Light, Dark, and System themes and update passwords anytime.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>For Admins &amp; Managers</h3>
+        <ul style="padding-left:18px;color:var(--text);margin-bottom:0;">
+          <li><strong>Direct Sign-In:</strong> Administrators can sign in using their organization credentials and manage team tasks cleanly.</li>
+          <li><strong>Per-Branch Geofence Control:</strong> Enable strict GPS radius checks for fixed offices, or turn geofencing OFF for field branches (shown as <em>Geofence disabled by admin</em>).</li>
+          <li><strong>Self-Registration Approval Gate:</strong> Employees who register on mobile stay <em>Inactive</em> until approved by HR on the admin dashboard.</li>
+          <li><strong>Need Full Setup Tools?</strong> Branch creation, shift masters, payroll batches, and PDF payslips run in your <a href="/saas">web admin workspace</a>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-subtle" aria-labelledby="setupAppHeading">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Getting Started</span>
+      <h2 id="setupAppHeading">4-Step Mobile Setup</h2>
+    </div>
+    <div class="grid-4">
+      <div class="card"><span class="step-num">1</span><h3>Install on Android</h3><p class="mb-0">Download <strong>Biometric Attendance System</strong> from Google Play.</p></div>
+      <div class="card"><span class="step-num">2</span><h3>Enter Org Code</h3><p class="mb-0">Enter your company Organization Code and keep server URL <code>https://curiosityhub.co.in</code>.</p></div>
+      <div class="card"><span class="step-num">3</span><h3>Sign In or Register</h3><p class="mb-0">Log in with face/password, or submit self-registration (HR activates your account).</p></div>
+      <div class="card"><span class="step-num">4</span><h3>Scan &amp; Check In</h3><p class="mb-0">Tap Check-In on the Presence tab—GPS and face check run in seconds.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="permHeading">
+  <div class="container grid-2" style="align-items:center;">
+    <div>
+      <span class="eyebrow">Permissions &amp; Privacy</span>
+      <h2 id="permHeading">Why the app asks for Camera and Location</h2>
+      <ul style="padding-left:18px;color:var(--text);">
+        <li><strong>Camera Access:</strong> Used during check-in, check-out, face sign-in, and 3-angle self-registration to verify employee identity.</li>
+        <li><strong>Precise Foreground Location (GPS):</strong> Checked while marking attendance to verify whether the employee is inside their assigned branch radius (when branch geofencing is enabled) and to help reduce mock-location fraud.</li>
+        <li><strong>Data Deletion &amp; Privacy:</strong> Review how biometric and location records are protected and deleted in our <a href="/privacy-policy">Privacy Policy</a> (and Play Store <a href="/static/privacy-policy.html">App Privacy Notice</a>).</li>
+      </ul>
+    </div>
+    <div class="grid-2" style="gap:14px;">
+      <img src="/static/img/mobile/m06_punches_log.webp" alt="Punches timeline screen showing mobile check-in and check-out sequence" width="738" height="1435" loading="lazy" style="border:3px solid var(--navy);border-radius:18px;">
+      <img src="/static/img/mobile/m10_self_registration.webp" alt="Employee self-registration screen with locked Employee ID and password setup" width="738" height="1435" loading="lazy" style="border:3px solid var(--navy);border-radius:18px;">
+    </div>
+  </div>
+</section>
+{% endblock %}

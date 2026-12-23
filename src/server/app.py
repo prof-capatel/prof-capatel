@@ -111,6 +111,8 @@ async def track_access_logs(request, call_next):
 PRIVATE_NOINDEX_PREFIXES = (
     "/saas",
     "/login",
+    "/demo-login",
+    "/demo",
     "/super-admin",
     "/dashboard",
     "/employees",
@@ -159,6 +161,7 @@ app.include_router(api_leave.router)
 app.include_router(api_employee_portal.router)
 app.include_router(api_shifts.router)
 app.include_router(api_demo.router)
+app.include_router(api_demo.contact_router)
 
 
 @app.get("/health")

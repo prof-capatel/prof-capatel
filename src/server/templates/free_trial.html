@@ -1,0 +1,146 @@
+{% extends "public_base.html" %}
+
+{% block extra_jsonld %}
+,{
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://curiosityhub.co.in/"},
+    {"@type": "ListItem", "position": 2, "name": "Start 7-Day Free Trial", "item": "https://curiosityhub.co.in/free-trial"}
+  ]
+}
+{% endblock %}
+
+{% block head_extra %}
+<style>
+  .stepper { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:24px; }
+  .stepper-pill {
+    flex:1; min-width:140px; padding:10px 14px; border-radius:10px; border:1px solid var(--border);
+    background:var(--bg-subtle); font-size:0.86rem; font-weight:700; color:var(--muted);
+  }
+  .stepper-pill.is-active { background:var(--primary-soft); border-color:var(--primary); color:var(--primary); }
+  .stepper-pill.is-done { background:var(--success-bg); border-color:var(--success-border); color:var(--success); }
+</style>
+{% endblock %}
+
+{% block demo_modal_include %}{% endblock %}
+
+{% block content %}
+<section class="section" aria-labelledby="trialHeading">
+  <div class="container" style="max-width:860px;">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/?view=landing">Home</a> <span aria-hidden="true">/</span> <span>7-Day Free Trial</span>
+    </nav>
+
+    <span class="eyebrow">7-Day Pro Edition Trial</span>
+    <h1 id="trialHeading">Launch your 7-day free trial workspace</h1>
+    <p class="lead">Verify your work email with a 6-digit code to open a clean Pro Edition account with Face Attendance, Branch GPS Geofencing, Leave Management, and Payroll enabled.</p>
+
+    <div class="card card-highlight mt-3">
+      <div class="stepper" aria-label="Trial setup progress">
+        <div class="stepper-pill is-active" data-trial-step="1">1. Company Details</div>
+        <div class="stepper-pill" data-trial-step="2">2. Email Verification Code</div>
+        <div class="stepper-pill" data-trial-step="3">3. Workspace Ready</div>
+      </div>
+
+      <!-- STEP 1 -->
+      <div id="demoStep1">
+        <form id="demoRequestForm" class="form-grid" onsubmit="handleDemoRequestOtp(event)" novalidate>
+          <div style="position:absolute;left:-9999px;" aria-hidden="true">
+            <label for="demoWebsite">Leave blank</label>
+            <input type="text" id="demoWebsite" name="website" tabindex="-1" autocomplete="off">
+          </div>
+          <div class="form-grid form-grid-2">
+            <div class="field">
+              <label for="demoName">Your Full Name *</label>
+              <input type="text" id="demoName" name="name" placeholder="e.g. Rajesh Shah" required minlength="2" autocomplete="name">
+              <span class="field-error" id="errDemoName" hidden></span>
+            </div>
+            <div class="field">
+              <label for="demoCompany">Company / Organization Name *</label>
+              <input type="text" id="demoCompany" name="company_name" placeholder="e.g. Apex Global Logistics" required minlength="2" autocomplete="organization">
+              <span class="field-error" id="errDemoCompany" hidden></span>
+            </div>
+          </div>
+
+          <div class="form-grid form-grid-2">
+            <div class="field">
+              <label for="demoMobile">Mobile Number *</label>
+              <input type="tel" id="demoMobile" name="mobile" placeholder="e.g. 9876543210" required autocomplete="tel">
+              <span class="field-error" id="errDemoMobile" hidden></span>
+            </div>
+            <div class="field">
+              <label for="demoEmail">Work Email *</label>
+              <input type="email" id="demoEmail" name="email" placeholder="you@company.com" required autocomplete="email">
+              <span class="field-error" id="errDemoEmail" hidden></span>
+            </div>
+          </div>
+
+          <div id="demoStep1Feedback" class="alert" hidden></div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
+            <button type="submit" id="btnRequestOtp" class="btn btn-primary btn-lg">Send Verification Code</button>
+            <span style="font-size:0.85rem;color:var(--muted);">Already have an account? <a href="/saas">Sign in here</a></span>
+          </div>
+        </form>
+      </div>
+
+      <!-- STEP 2 -->
+      <div id="demoStep2" hidden>
+        <form id="demoVerifyForm" class="form-grid" onsubmit="handleDemoVerifyOtp(event)" novalidate>
+          <div class="alert alert-info">
+            We sent a 6-digit verification code to <strong id="displayTargetEmail"></strong>. Check your inbox (and spam folder) and enter the code below.
+          </div>
+
+          <div class="field" style="max-width:320px;">
+            <label for="demoOtpCode">6-Digit Verification Code *</label>
+            <input type="text" id="demoOtpCode" name="otp" inputmode="numeric" maxlength="6" placeholder="123456" required autocomplete="one-time-code" style="font-size:1.3rem;letter-spacing:0.25em;font-weight:700;">
+            <span class="field-error" id="errDemoOtp" hidden></span>
+          </div>
+
+          <div id="demoStep2Feedback" class="alert" hidden></div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+            <button type="submit" id="btnVerifyOtp" class="btn btn-primary btn-lg">Verify &amp; Launch Trial</button>
+            <button type="button" class="btn btn-secondary" onclick="goToDemoStep1()">Edit email or details</button>
+          </div>
+
+          <div style="font-size:0.88rem;color:var(--muted);">
+            <span id="resendCountdownText">You can request a new code in <strong id="resendTimer">60</strong>s</span>
+            <button type="button" id="btnResendOtp" onclick="handleResendOtp()" hidden style="background:none;border:0;color:var(--primary);font-weight:700;cursor:pointer;padding:0;">Resend verification code</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- STEP 3: SUCCESS -->
+      <div id="demoStep3" hidden>
+        <div class="alert alert-success">
+          <strong>Your 7-day Pro trial workspace is ready.</strong> We also emailed your login details to your work email.
+        </div>
+
+        <div class="card" style="background:var(--bg-subtle);margin:16px 0;">
+          <h2 style="font-size:1.15rem;">Your Workspace Sign-In Details</h2>
+          <p class="mb-1"><strong>Admin Username:</strong> <code id="trialCredUser">-</code></p>
+          <p class="mb-1"><strong>Temporary Password:</strong> <code id="trialCredPass">-</code></p>
+          <p class="mb-2"><strong>Trial Valid Until:</strong> <span id="trialExpText">7 days</span></p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <a id="trialDashLink" href="/dashboard" class="btn btn-primary">Open Admin Dashboard</a>
+            <a id="trialLoginLink" href="/saas" class="btn btn-secondary">Go to Company Sign-In URL</a>
+            <a href="https://play.google.com/store/apps/details?id=com.curiosityhubnew.app" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Get Android App</a>
+          </div>
+        </div>
+
+        <h3 style="font-size:1.05rem;">First 3 Setup Steps</h3>
+        <ol style="padding-left:20px;color:var(--text);">
+          <li>Add your branch location coordinates, radius, and GPS geofencing toggle in <strong>Settings &rarr; Branches</strong>.</li>
+          <li>Create your departments, designations, and shift timings (new trials open clean without dummy data).</li>
+          <li>Enroll your first staff member by webcam or invite them through the Android app and approve their profile.</li>
+        </ol>
+      </div>
+    </div>
+
+    <p class="mt-3" style="font-size:0.86rem;color:var(--muted);">
+      Need help getting started? Call or WhatsApp us at <a href="https://wa.me/918866868245" target="_blank" rel="noopener noreferrer">+91 8866868245</a> or check our <a href="/help">Help Manual</a>.
+    </p>
+  </div>
+</section>
+{% endblock %}
