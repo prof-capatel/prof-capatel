@@ -209,8 +209,8 @@ def page_free_trial(request: Request, db: Session = Depends(get_db)):
     ctx = _get_public_page_context(
         request, db,
         active_page="free_trial",
-        page_title="Start 7-Day Free Trial | Curiosity HUB Attendance & Payroll SaaS",
-        page_description="Start a 7-day free Pro Edition trial of Curiosity HUB face recognition attendance, branch GPS geofencing, leave management, and payroll software.",
+        page_title="Start Free Trial — Face Recognition Attendance System | Curiosity HUB",
+        page_description="Start a 7-day free Pro Edition trial. Set up Face Attendance, Branch GPS Geofencing, Leave Management, and Payroll & Payslips in minutes.",
         canonical_path="/free-trial",
     )
     return render_template(request, "free_trial.html", ctx)
@@ -222,8 +222,8 @@ def page_mobile_app(request: Request, db: Session = Depends(get_db)):
     ctx = _get_public_page_context(
         request, db,
         active_page="mobile_app",
-        page_title="Android Mobile App — Biometric Attendance System | Curiosity HUB",
-        page_description="Download Biometric Attendance System for Android on Google Play. Face check-in with optional branch GPS geofencing, leave requests, and salary summaries.",
+        page_title="Geofencing Attendance App for Android — Biometric Attendance System",
+        page_description="Download Biometric Attendance System on Google Play. Mark Face Attendance with optional Branch GPS Geofencing, apply for leave, and view salary summaries.",
         canonical_path="/mobile-app",
     )
     return render_template(request, "mobile_app.html", ctx)
@@ -235,8 +235,8 @@ def page_help_manual(request: Request, db: Session = Depends(get_db)):
     ctx = _get_public_page_context(
         request, db,
         active_page="help",
-        page_title="Help & User Manual — Admin, HR & Employee Guide | Curiosity HUB",
-        page_description="Searchable help manual and downloadable PDF guide for Curiosity HUB Admin, HR/Payroll, and Android app employees.",
+        page_title="Help & User Manual — Admin, HR & Employee Guide",
+        page_description="Find setup steps, Android app instructions, and quick fixes for Curiosity HUB Admins, HR teams, and Employees.",
         canonical_path="/help",
     )
     return render_template(request, "help.html", ctx)
@@ -248,8 +248,8 @@ def page_technology(request: Request, db: Session = Depends(get_db)):
     ctx = _get_public_page_context(
         request, db,
         active_page="technology",
-        page_title="Technology & Security Architecture | Curiosity HUB",
-        page_description="Learn how Curiosity HUB implements 128-d face embeddings, optional anti-spoofing checks, branch GPS geofencing, and multi-tenant isolation.",
+        page_title="Technology & Security — Face Attendance Architecture | Curiosity HUB",
+        page_description="Technical architecture for IT and security teams covering face embeddings, optional anti-spoofing checks, Branch GPS Geofencing, and tenant isolation.",
         canonical_path="/technology",
     )
     return render_template(request, "technology.html", ctx)

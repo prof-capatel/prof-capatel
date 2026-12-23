@@ -18,43 +18,43 @@
     </nav>
     <span class="eyebrow">System Architecture</span>
     <h1 id="techHeading">How Curiosity HUB Works Under the Hood</h1>
-    <p class="lead mb-0">Technical overview for IT teams, security reviewers, and operations leads evaluating face vector matching, anti-spoofing, GPS verification, and multi-tenant isolation.</p>
+    <p class="lead mb-0">Technical architecture for IT and security teams covering face embeddings, optional anti-spoofing checks, Branch GPS Geofencing, and tenant isolation.</p>
   </div>
 </section>
 
 <section class="section">
   <div class="container grid-2">
     <div class="card">
-      <h2>1. 128-Dimensional Face Embedding Engine</h2>
-      <p>Enrolled multi-angle photos (front, slight left, slight right) are processed into 128-dimensional Euclidean vector embeddings partitioned per tenant in memory (<code>tenant_id</code> isolated matrices).</p>
-      <p class="mb-0">During recognition, camera frames are matched against only the active organization's enrolled vectors using Euclidean distance thresholding.</p>
+      <h2>1. 128-Dimensional Face Embeddings</h2>
+      <p><strong>Verify employee identity in milliseconds.</strong> Enrolled multi-angle photos (front, slight left, slight right) are processed into 128-dimensional Euclidean vectors partitioned per tenant in memory (<code>tenant_id</code> isolated matrices).</p>
+      <p class="mb-0">Camera frames match strictly against the active organization's enrolled templates using distance thresholding.</p>
     </div>
 
     <div class="card">
       <h2>2. Optional Anti-Spoofing &amp; Liveness Checks</h2>
-      <p>Administrators can enable anti-spoofing checks in organization settings. The pipeline evaluates image texture, 2D Fast Fourier Transform (FFT) spectral patterns, chromatic distribution, and multi-frame motion scoring.</p>
-      <p class="mb-0">Configurable per tenant depending on camera environment and lighting conditions.</p>
+      <p><strong>Reduce photo and screen replay attempts when enabled in Settings.</strong> The pipeline evaluates image texture, 2D Fast Fourier Transform (FFT) spectral patterns, chromatic distribution, and multi-frame motion scoring.</p>
+      <p class="mb-0">Administrators can configure or toggle this check per workspace.</p>
     </div>
 
     <div class="card">
-      <h2>3. Per-Branch GPS Geofencing &amp; Mock Detection</h2>
-      <p>Each branch stores latitude, longitude, allowed radius (meters), and an independent geofencing toggle. The backend validates employee check-ins against their assigned branch using Haversine great-circle distance and device GPS accuracy thresholds.</p>
-      <p class="mb-0">The Android client reads native location flags to help reduce mock-location fraud during check-in and check-out.</p>
+      <h2>3. Branch GPS Geofencing &amp; Mock Detection</h2>
+      <p><strong>Control check-in locations per office or field branch.</strong> Each branch stores latitude, longitude, allowed meter radius, and an independent geofencing toggle validated via Haversine distance and device GPS accuracy limits.</p>
+      <p class="mb-0">The Android client inspects native location flags to help reduce mock-location fraud.</p>
     </div>
 
     <div class="card">
       <h2>4. Alternating Punch State Machine</h2>
-      <p>Attendance logs track IN and OUT events cleanly across mobile check-ins, reception webcam captures, and manual HR overrides, supporting multiple daily shifts while blocking duplicate consecutive punches or check-out without an active check-in.</p>
+      <p><strong>Prevent duplicate and out-of-order logs.</strong> Check-ins and check-outs across mobile, webcam, and manual HR overrides follow alternating IN &rarr; OUT order across multiple daily shifts.</p>
     </div>
 
     <div class="card">
       <h2>5. Multi-Tenant Isolation &amp; Authentication</h2>
-      <p>All organization records—employees, branches, shifts, attendance, leave ledgers, and payroll runs—are scoped by relational <code>tenant_id</code> keys inside MySQL and accessed through role-gated JWT sessions (Super Admin, Tenant Admin, HR/Teacher, Employee).</p>
+      <p><strong>Keep each company's employees, attendance, and payroll data separate.</strong> Records are scoped by relational <code>tenant_id</code> keys in MySQL and accessed through role-gated JWT sessions.</p>
     </div>
 
     <div class="card">
       <h2>6. Deployment Requirements &amp; Connectivity</h2>
-      <p>Web dashboards and reception webcam terminals run in modern desktop/Android browsers over HTTPS. The Android app requires internet connectivity for authentication, attendance verification, and leave/payroll sync.</p>
+      <p><strong>Run on standard Android phones and office browsers over HTTPS.</strong> The Android app and web terminals require active internet connectivity for login, attendance checks, and leave sync.</p>
       <p class="mb-0"><a href="/biometric-data-policy">Read our Biometric Data &amp; DPDP Policy &rarr;</a></p>
     </div>
   </div>
