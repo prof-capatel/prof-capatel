@@ -456,7 +456,7 @@ def submit_contact_inquiry(payload: ContactInquiryRequest, request: Request):
                 f"Edition: {clean_edition}\nMessage: {clean_msg or '-'}\n"
             )
             send_email(
-                to_email="curiosityhubahd@gmail.com",
+                to_email="curiosityhub.co.in@gmail.com",
                 subject=f"Curiosity HUB Inquiry — {clean_company} ({clean_edition})",
                 html_content=f"<pre style='font-family:sans-serif;'>{body_txt}</pre>",
                 text_content=body_txt,
