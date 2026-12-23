@@ -261,7 +261,9 @@ def page_cloud_face_attendance(request: Request, db: Session = Depends(get_db)):
     ctx = _get_public_page_context(
         request, db,
         active_page="cloud_face_attendance",
-        page_title="Cloud Face Recognition Attendance System | Curiosity HUB",
+        page_title="Face Recognition Attendance System | Curiosity HUB",
+        page_description="Stop proxy attendance with our face recognition attendance system. Works on Android phones and office webcams without fingerprint hardware.",
+        canonical_path="/cloud-face-recognition-attendance",
     )
     return render_template(request, "cloud_face_attendance.html", ctx)
 
@@ -272,7 +274,9 @@ def page_tablet_mobile_kiosk(request: Request, db: Session = Depends(get_db)):
     ctx = _get_public_page_context(
         request, db,
         active_page="tablet_mobile_kiosk",
-        page_title="Tablet & Mobile Attendance Kiosk Software | Curiosity HUB",
+        page_title="Android Tablet & Phone Attendance Software | Curiosity HUB",
+        page_description="Use existing Android phones, tablets, or office webcams as a face attendance check-in terminal with no fingerprint hardware.",
+        canonical_path="/tablet-mobile-attendance-kiosk",
     )
     return render_template(request, "tablet_mobile_kiosk.html", ctx)
 
@@ -283,7 +287,9 @@ def page_zero_hardware_time_tracking(request: Request, db: Session = Depends(get
     ctx = _get_public_page_context(
         request, db,
         active_page="zero_hardware_time_tracking",
-        page_title="Zero-Hardware Time Tracking Software | Curiosity HUB SaaS",
+        page_title="Zero-Hardware Time Tracking Software | Curiosity HUB",
+        page_description="Track shifts, grace windows, and work hours without buying fingerprint hardware. Powered by Face Attendance on Android and office webcams.",
+        canonical_path="/zero-hardware-time-tracking",
     )
     return render_template(request, "zero_hardware_time_tracking.html", ctx)
 
@@ -294,7 +300,9 @@ def page_leave_management_product(request: Request, db: Session = Depends(get_db
     ctx = _get_public_page_context(
         request, db,
         active_page="leave_management_product",
-        page_title="Leave Management Software & Attendance Sync | Curiosity HUB",
+        page_title="Leave Management Software India | Curiosity HUB",
+        page_description="Leave management software built for Indian April-to-March financial years. Track Casual, Medical, and Earned balances plus approvals and payroll sync.",
+        canonical_path="/leave-management-software",
     )
     return render_template(request, "leave_management_product.html", ctx)
 
@@ -305,7 +313,9 @@ def page_automated_payroll_product(request: Request, db: Session = Depends(get_d
     ctx = _get_public_page_context(
         request, db,
         active_page="automated_payroll_product",
-        page_title="Automated Payroll Software with Attendance | Curiosity HUB",
+        page_title="Attendance and Payroll Software India | Curiosity HUB",
+        page_description="Attendance and payroll software India teams use to turn verified attendance and leave logs into salary batches, statutory deductions, and PDF payslips.",
+        canonical_path="/automated-payroll-software",
     )
     return render_template(request, "automated_payroll_product.html", ctx)
 
@@ -316,18 +326,22 @@ def page_saas_vs_hardware(request: Request, db: Session = Depends(get_db)):
     ctx = _get_public_page_context(
         request, db,
         active_page="saas_vs_hardware",
-        page_title="SaaS vs Biometric Machine: Attendance Cost Comparison Guide",
+        page_title="Face Attendance Software vs Biometric Machine | Curiosity HUB",
+        page_description="Compare wall fingerprint machines vs Curiosity HUB face attendance software across hardware cost, dusty hands, branch GPS tracking, and payroll sync.",
+        canonical_path="/saas-vs-hardware-attendance",
     )
     return render_template(request, "saas_vs_hardware.html", ctx)
 
 
 @router.get("/tools/attendance-roi-calculator", response_class=HTMLResponse)
 def page_roi_calculator(request: Request, db: Session = Depends(get_db)):
-    """Interactive Attendance ROI & Buddy-Punching Cost Savings Calculator."""
+    """Interactive Attendance ROI Calculator."""
     ctx = _get_public_page_context(
         request, db,
         active_page="roi_calculator",
-        page_title="Attendance ROI & Buddy Punching Calculator | Curiosity HUB",
+        page_title="Attendance ROI Calculator | Curiosity HUB",
+        page_description="Calculate estimated monthly work-hour savings and biometric hardware cost avoided when switching to Face Attendance software.",
+        canonical_path="/tools/attendance-roi-calculator",
     )
     return render_template(request, "roi_calculator.html", ctx)
 
@@ -371,7 +385,9 @@ def page_compare_editions(request: Request, db: Session = Depends(get_db)):
     ctx = _get_public_page_context(
         request, db,
         active_page="compare_editions",
-        page_title="Curiosity HUB Edition Comparison: Basic vs Smart vs Pro",
+        page_title="Compare Editions: Basic, Smart & Pro | Curiosity HUB",
+        page_description="Compare Basic Edition, Smart Edition, and Pro Edition features across Face Attendance, Branch GPS Geofencing, Leave Management, and Payroll & Payslips.",
+        canonical_path="/compare-editions",
     )
     return render_template(request, "compare_editions_page.html", ctx)
 
