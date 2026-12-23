@@ -72,8 +72,8 @@ def page_landing(
         request,
         "landing.html",
         {
-            "page_title": "Curiosity HUB — Face Recognition Attendance & Payroll SaaS",
-            "page_description": "Mark attendance with a face. No biometric machine needed. Android mobile app, branch GPS geofencing, leave management, and payroll software for Indian businesses.",
+            "page_title": "Curiosity HUB — Face Recognition Attendance System & Payroll India",
+            "page_description": "Stop proxy attendance without buying biometric machines. Face attendance, geofencing attendance app, leave management software, and payroll software for Indian businesses.",
             "canonical_path": "/",
             "active_page": "landing",
             "branding": branding,
