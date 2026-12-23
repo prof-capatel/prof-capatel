@@ -352,7 +352,9 @@ def page_attendance_policy_template(request: Request, db: Session = Depends(get_
     ctx = _get_public_page_context(
         request, db,
         active_page="attendance_policy_template",
-        page_title="Employee Attendance Policy Template (2026) | Curiosity HUB",
+        page_title="Employee Attendance Policy Template | Curiosity HUB",
+        page_description="Ready-to-edit company attendance policy template covering Face Attendance, Branch GPS Geofencing, shift grace rules, and Leave Management.",
+        canonical_path="/resources/attendance-policy-template",
     )
     return render_template(request, "attendance_policy_template.html", ctx)
 
@@ -363,7 +365,9 @@ def page_holiday_calendar_2026(request: Request, db: Session = Depends(get_db)):
     ctx = _get_public_page_context(
         request, db,
         active_page="holiday_calendar_2026",
-        page_title="Indian Public & Bank Holiday Calendar 2026 | Curiosity HUB",
+        page_title="Indian Public & Holiday Calendar 2026 | Curiosity HUB",
+        page_description="Filter 2026 Indian national gazetted, regional state, and restricted holidays for HR shift rosters and Leave Management planning.",
+        canonical_path="/resources/holiday-calendar-2026",
     )
     return render_template(request, "holiday_calendar_2026.html", ctx)
 
@@ -374,7 +378,9 @@ def page_onboarding_guide(request: Request, db: Session = Depends(get_db)):
     ctx = _get_public_page_context(
         request, db,
         active_page="onboarding_guide",
-        page_title="Curiosity HUB SaaS Quick Onboarding & Setup Guide (2026)",
+        page_title="Administrator Setup & Onboarding Guide | Curiosity HUB",
+        page_description="5-step checklist to configure branches, Branch GPS Geofencing, shifts, Face Attendance enrollment, Leave Management, and Payroll & Payslips.",
+        canonical_path="/onboarding-guide",
     )
     return render_template(request, "onboarding_guide_page.html", ctx)
 
@@ -398,7 +404,9 @@ def page_retail_attendance(request: Request, db: Session = Depends(get_db)):
     ctx = _get_public_page_context(
         request, db,
         active_page="retail_attendance",
-        page_title="Face Attendance for Retail Shops & Chains | Curiosity HUB",
+        page_title="Face Attendance for Retail Stores & Chains | Curiosity HUB",
+        page_description="Stop buddy punching across outlets. Track store managers and floor staff with Face Attendance, Branch GPS Geofencing, and shift tracking.",
+        canonical_path="/face-attendance-for-retail",
     )
     return render_template(request, "retail_attendance.html", ctx)
 
@@ -409,7 +417,9 @@ def page_factory_attendance(request: Request, db: Session = Depends(get_db)):
     ctx = _get_public_page_context(
         request, db,
         active_page="factory_attendance",
-        page_title="Face Attendance for Factories & Manufacturing | Curiosity HUB",
+        page_title="Face Attendance for Factories & Shift Workers | Curiosity HUB",
+        page_description="Eliminate fingerprint delays at factory gates. Run Face Attendance for morning, evening, and overnight shifts with Payroll & Payslips export.",
+        canonical_path="/face-attendance-for-factories",
     )
     return render_template(request, "factory_attendance.html", ctx)
 
@@ -420,7 +430,9 @@ def page_corporate_attendance(request: Request, db: Session = Depends(get_db)):
     ctx = _get_public_page_context(
         request, db,
         active_page="corporate_attendance",
-        page_title="Face Attendance for Corporate Offices | Curiosity HUB",
+        page_title="Face Attendance & Payroll for Corporate Offices | Curiosity HUB",
+        page_description="Connect office Face Attendance, Android mobile check-ins, Leave Management, and monthly Payroll & Payslips across every company branch.",
+        canonical_path="/face-attendance-for-corporate-offices",
     )
     return render_template(request, "corporate_attendance.html", ctx)
 
@@ -431,7 +443,9 @@ def page_field_attendance(request: Request, db: Session = Depends(get_db)):
     ctx = _get_public_page_context(
         request, db,
         active_page="field_attendance",
-        page_title="Face Attendance for Field Teams & Remote Staff | Curiosity HUB",
+        page_title="Geofencing Attendance App for Field Teams | Curiosity HUB",
+        page_description="Verify client visits with Face Attendance and Branch GPS Geofencing rules. Disable perimeter locks for roaming teams while checking mock GPS.",
+        canonical_path="/face-attendance-for-field-teams",
     )
     return render_template(request, "field_attendance.html", ctx)
 
@@ -442,7 +456,9 @@ def page_ahmedabad_attendance(request: Request, db: Session = Depends(get_db)):
     ctx = _get_public_page_context(
         request, db,
         active_page="ahmedabad_attendance",
-        page_title="Face Attendance Software in Ahmedabad | Curiosity HUB",
+        page_title="Face Attendance Software Ahmedabad | Curiosity HUB",
+        page_description="Face attendance software Ahmedabad teams trust across retail, offices, GIDC factories, and field staff—with local support and Payroll & Payslips.",
+        canonical_path="/face-attendance-software-ahmedabad",
     )
     return render_template(request, "ahmedabad_attendance.html", ctx)
 
