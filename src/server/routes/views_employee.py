@@ -78,8 +78,9 @@ def page_self_attendance_default(
 ):
     """Public login-free self-attendance camera page for current/default tenant."""
     branding = get_branding_dict(db, fallback_tenant.id)
-    is_enabled = bool(branding.get("enable_self_attendance", False))
-    is_geo_set = branding.get("geo_latitude") is not None and branding.get("geo_longitude") is not None
+    is_corp = (fallback_tenant.tenant_type or "educational").lower() in ["corporate", "company", "enterprise"]
+    is_enabled = True if is_corp else bool(branding.get("enable_self_attendance", False))
+    is_geo_set = True if is_corp else (branding.get("geo_latitude") is not None and branding.get("geo_longitude") is not None)
 
     return render_template(
         request,
@@ -105,8 +106,9 @@ def page_self_attendance_tenant(
     """Public login-free self-attendance camera page for specific institution slug."""
     target_tenant = resolve_tenant(db, tenant_slug) or fallback_tenant
     branding = get_branding_dict(db, target_tenant.id)
-    is_enabled = bool(branding.get("enable_self_attendance", False))
-    is_geo_set = branding.get("geo_latitude") is not None and branding.get("geo_longitude") is not None
+    is_corp = (target_tenant.tenant_type or "educational").lower() in ["corporate", "company", "enterprise"]
+    is_enabled = True if is_corp else bool(branding.get("enable_self_attendance", False))
+    is_geo_set = True if is_corp else (branding.get("geo_latitude") is not None and branding.get("geo_longitude") is not None)
 
     return render_template(
         request,
@@ -148,8 +150,9 @@ def page_permanent_self_attendance(
         return RedirectResponse(url="/login?error=invalid_checkin_url", status_code=303)
 
     branding = get_branding_dict(db, tenant.id)
-    is_enabled = bool(branding.get("enable_self_attendance", False))
-    is_geo_set = branding.get("geo_latitude") is not None and branding.get("geo_longitude") is not None
+    is_corp = (tenant.tenant_type or "educational").lower() in ["corporate", "company", "enterprise"]
+    is_enabled = True if is_corp else bool(branding.get("enable_self_attendance", False))
+    is_geo_set = True if is_corp else (branding.get("geo_latitude") is not None and branding.get("geo_longitude") is not None)
 
     return render_template(
         request,

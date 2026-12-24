@@ -86,6 +86,14 @@
                     <span>Live Dashboard</span>
                 </a>
             </li>
+            {% if current_tenant and current_tenant.tenant_type in ['corporate', 'company', 'enterprise'] %}
+            <li>
+                <a href="/live-capture" target="curiosity_live_capture" class="nav-link {% if active_page == 'live-capture' %}active{% endif %}" onclick="closeMobileMenu(); return openLiveCaptureWindow();">
+                    <i class="fa-solid fa-camera" style="color: #10b981;"></i>
+                    <span>Live Attendance Capture</span>
+                </a>
+            </li>
+            {% endif %}
             {% if current_tenant and current_tenant.tenant_type != 'corporate' %}
             <li>
                 <a href="/academic-management" class="nav-link {% if active_page in ['academic', 'departments', 'teams'] %}active{% endif %}" onclick="closeMobileMenu()">
@@ -166,6 +174,14 @@
                     <span>Live Dashboard</span>
                 </a>
             </li>
+            {% if current_tenant and current_tenant.tenant_type in ['corporate', 'company', 'enterprise'] %}
+            <li>
+                <a href="/live-capture" target="curiosity_live_capture" class="nav-link {% if active_page == 'live-capture' %}active{% endif %}" onclick="closeMobileMenu(); return openLiveCaptureWindow();">
+                    <i class="fa-solid fa-camera" style="color: #10b981;"></i>
+                    <span>Live Attendance Capture</span>
+                </a>
+            </li>
+            {% endif %}
             {% if current_tenant and current_tenant.tenant_type != 'corporate' %}
             <li>
                 <a href="/academic-management" class="nav-link {% if active_page in ['academic', 'departments', 'teams'] %}active{% endif %}" onclick="closeMobileMenu()">
@@ -436,7 +452,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="/static/js/dashboard.js?v=2.8.0"></script>
+    <script src="/static/js/dashboard.js?v=2.9.1"></script>
     <script>
         function switchActiveTenant(tenantId) {
             document.cookie = "active_tenant_id=" + tenantId + "; path=/; max-age=31536000";

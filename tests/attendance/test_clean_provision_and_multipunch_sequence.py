@@ -166,6 +166,18 @@ class TestCleanProvisionAndMultiPunchSequence(unittest.TestCase):
         self.assertTrue(p1.get("attendance_logged"))
         self.assertEqual(p1.get("punch_type"), "CHECK_IN")
 
+        # Step 2b: Immediate AUTO punch with active cooldown -> Must be blocked by cooldown
+        p_cd = service.record_punch(
+            tenant_id=tenant.id,
+            student_id=student.id,
+            node_id="MOBILE-APP",
+            punch_type="AUTO",
+            custom_cooldown_seconds=60,
+            is_self_attendance=False,
+        )
+        self.assertFalse(p_cd.get("attendance_logged"))
+        self.assertTrue(p_cd.get("cooldown_active"))
+
         # Step 3: Attempt duplicate Check-In while checked in -> Must fail with 400
         with self.assertRaises(Exception) as cm2:
             service.record_punch(
@@ -173,27 +185,30 @@ class TestCleanProvisionAndMultiPunchSequence(unittest.TestCase):
                 student_id=student.id,
                 node_id="MOBILE-APP",
                 punch_type="CHECK_IN",
+                custom_cooldown_seconds=0,
                 is_self_attendance=False,
             )
         self.assertIn("400", str(cm2.exception))
 
-        # Step 4: Check-Out (Cycle 1) -> Must succeed
+        # Step 4: Check-Out (Cycle 1, bypassing wait via custom_cooldown_seconds=0) -> Must succeed
         p2 = service.record_punch(
             tenant_id=tenant.id,
             student_id=student.id,
             node_id="MOBILE-APP",
             punch_type="CHECK_OUT",
+            custom_cooldown_seconds=0,
             is_self_attendance=False,
         )
         self.assertTrue(p2.get("attendance_logged"))
         self.assertEqual(p2.get("punch_type"), "CHECK_OUT")
 
-        # Step 5: Check-In (Cycle 2) -> Must succeed without 45114 min cooldown!
+        # Step 5: Check-In (Cycle 2) -> Must succeed without huge cooldown!
         p3 = service.record_punch(
             tenant_id=tenant.id,
             student_id=student.id,
             node_id="MOBILE-APP",
             punch_type="CHECK_IN",
+            custom_cooldown_seconds=0,
             is_self_attendance=False,
         )
         self.assertTrue(p3.get("attendance_logged"))
@@ -205,6 +220,7 @@ class TestCleanProvisionAndMultiPunchSequence(unittest.TestCase):
             student_id=student.id,
             node_id="MOBILE-APP",
             punch_type="CHECK_OUT",
+            custom_cooldown_seconds=0,
             is_self_attendance=False,
         )
         self.assertTrue(p4.get("attendance_logged"))

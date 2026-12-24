@@ -230,6 +230,25 @@ def get_next_employee_code(
     }
 
 
+def _enforce_employee_edition_limit(db: Session, tenant: Tenant) -> None:
+    """Enforce active employee cap for corporate SaaS editions."""
+    if getattr(tenant, "tenant_type", "educational") != "corporate":
+        return
+    limit = getattr(tenant, "max_employees_limit", None)
+    if limit is None:
+        return
+    active_count = (
+        db.query(Student)
+        .filter(Student.tenant_id == tenant.id, Student.is_active == True)
+        .count()
+    )
+    if active_count >= limit:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Your {tenant.saas_edition.title()} Edition plan allows a maximum of {limit} active employees. Please upgrade your plan to add more staff.",
+        )
+
+
 @router.post("/student")
 def register_student(
     payload: StudentCreate,
@@ -238,6 +257,8 @@ def register_student(
 ):
     """Registers a new student profile before capturing face samples scoped to current tenant."""
     check_tenant_operational_access(current_tenant)
+    if getattr(payload, "is_active", True) is not False:
+        _enforce_employee_edition_limit(db, current_tenant)
     clean_roll = payload.roll_number.strip().upper()
     existing = db.query(Student).filter(
         Student.tenant_id == current_tenant.id,
@@ -1203,6 +1224,9 @@ def approve_pending_student(
     if not student:
         raise HTTPException(status_code=404, detail="Employee profile not found.")
 
+    if not student.is_active:
+        _enforce_employee_edition_limit(db, current_tenant)
+
     student.is_active = True
     student.employment_status = "ACTIVE"
     if student.user:
@@ -1470,6 +1494,9 @@ def reinstate_student(
     ).first()
     if not student:
         raise HTTPException(status_code=404, detail="Employee not found in this organization.")
+
+    if not student.is_active:
+        _enforce_employee_edition_limit(db, current_tenant)
 
     student.is_active = True
     student.employment_status = "ACTIVE"

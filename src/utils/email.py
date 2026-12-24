@@ -5,6 +5,7 @@ Handles OTP delivery, trial onboarding credential delivery, and administrative a
 
 import os
 import csv
+import html as html_lib
 import logging
 import smtplib
 from email.mime.multipart import MIMEMultipart
@@ -257,7 +258,7 @@ def send_demo_welcome_email(
       </div>
 
       <div class="expiry-alert">
-        <strong>Trial Notice:</strong> This complimentary demo is active for exactly 7 days until <strong>{expires_at_str}</strong>. To upgrade to an annual plan or request assistance, contact us at <a href="mailto:curiosityhubahd@gmail.com" style="color: #92400e;">curiosityhubahd@gmail.com</a> or <strong>+91-8866868245</strong>.
+        <strong>Trial Notice:</strong> This complimentary demo is active for exactly 7 days until <strong>{expires_at_str}</strong>. To upgrade to an annual plan or request assistance, contact us at <a href="mailto:curiosityhub.co.in@gmail.com" style="color: #92400e;">curiosityhub.co.in@gmail.com</a> or <strong>+91-8866868245</strong>.
       </div>
     </div>
     <div class="email-footer">
@@ -284,9 +285,131 @@ Log in now to configure your organization and experience zero-hardware facial re
 {portal_url}
 
 Need help or wish to upgrade? Contact Curiosity HUB:
-Email: curiosityhubahd@gmail.com
+Email: curiosityhub.co.in@gmail.com
 Phone: +91-8866868245
 Website: https://curiosityhub.co.in
 """
 
     return send_email(to_email, subject, html, text)
+
+
+ADMIN_NOTIFICATION_EMAIL = os.getenv("ADMIN_NOTIFICATION_EMAIL", "curiosityhub.co.in@gmail.com")
+
+
+def send_contact_inquiry_notification_email(
+    name: str,
+    company_name: str,
+    email: str,
+    phone: str,
+    edition: str,
+    message: str,
+    timestamp_str: str,
+    to_email: str = ADMIN_NOTIFICATION_EMAIL,
+) -> bool:
+    """Sends a formatted inquiry alert email to the Curiosity HUB admin inbox."""
+    subject = f"New Website Inquiry — {company_name} ({edition})"
+
+    safe_name = html_lib.escape(name or "-")
+    safe_company = html_lib.escape(company_name or "-")
+    safe_email = html_lib.escape(email or "-")
+    safe_phone = html_lib.escape(phone or "-")
+    safe_edition = html_lib.escape(edition or "-")
+    safe_msg = html_lib.escape(message or "-").replace("\n", "<br>")
+    safe_ts = html_lib.escape(timestamp_str or "-")
+
+    html_body = f"""<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>{html_lib.escape(subject)}</title></head>
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:24px;">
+  <div style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+    <div style="background:#0f172a;color:#ffffff;padding:20px 24px;">
+      <h2 style="margin:0;font-size:18px;">New Curiosity HUB Website Inquiry</h2>
+      <p style="margin:4px 0 0;font-size:12px;color:#94a3b8;">Received at {safe_ts}</p>
+    </div>
+    <div style="padding:20px 24px;font-size:14px;line-height:1.6;">
+      <table style="width:100%;border-collapse:collapse;">
+        <tr><td style="padding:6px 0;color:#64748b;width:140px;"><strong>Name</strong></td><td style="padding:6px 0;">{safe_name}</td></tr>
+        <tr><td style="padding:6px 0;color:#64748b;"><strong>Company</strong></td><td style="padding:6px 0;">{safe_company}</td></tr>
+        <tr><td style="padding:6px 0;color:#64748b;"><strong>Email</strong></td><td style="padding:6px 0;"><a href="mailto:{safe_email}">{safe_email}</a></td></tr>
+        <tr><td style="padding:6px 0;color:#64748b;"><strong>Phone</strong></td><td style="padding:6px 0;">{safe_phone}</td></tr>
+        <tr><td style="padding:6px 0;color:#64748b;"><strong>Edition</strong></td><td style="padding:6px 0;">{safe_edition}</td></tr>
+        <tr><td style="padding:6px 0;color:#64748b;"><strong>Timestamp</strong></td><td style="padding:6px 0;">{safe_ts}</td></tr>
+      </table>
+      <div style="margin-top:14px;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+        <div style="font-size:12px;color:#64748b;font-weight:700;margin-bottom:4px;">MESSAGE</div>
+        <div>{safe_msg}</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>"""
+
+    text_body = (
+        f"New Website Inquiry — Curiosity HUB\n"
+        f"Name: {name}\n"
+        f"Company: {company_name}\n"
+        f"Email: {email}\n"
+        f"Phone: {phone}\n"
+        f"Edition: {edition}\n"
+        f"Timestamp: {timestamp_str}\n"
+        f"Message: {message or '-'}\n"
+    )
+    return send_email(to_email, subject, html_body, text_body)
+
+
+def send_trial_registration_notification_email(
+    admin_name: str,
+    email: str,
+    phone: str,
+    company_name: str,
+    tenant_slug: str,
+    expires_at_str: str,
+    timestamp_str: str,
+    to_email: str = ADMIN_NOTIFICATION_EMAIL,
+) -> bool:
+    """Sends a formatted new Free Trial signup notification email to the Curiosity HUB admin inbox."""
+    subject = f"New Free Trial Signup — {company_name} ({tenant_slug})"
+
+    safe_name = html_lib.escape(admin_name or "-")
+    safe_email = html_lib.escape(email or "-")
+    safe_phone = html_lib.escape(phone or "-")
+    safe_company = html_lib.escape(company_name or "-")
+    safe_slug = html_lib.escape(tenant_slug or "-")
+    safe_exp = html_lib.escape(expires_at_str or "-")
+    safe_ts = html_lib.escape(timestamp_str or "-")
+
+    html_body = f"""<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>{html_lib.escape(subject)}</title></head>
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:24px;">
+  <div style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+    <div style="background:#1e3a8a;color:#ffffff;padding:20px 24px;">
+      <h2 style="margin:0;font-size:18px;">New 7-Day Free Trial Registered</h2>
+      <p style="margin:4px 0 0;font-size:12px;color:#bfdbfe;">Provisioned at {safe_ts}</p>
+    </div>
+    <div style="padding:20px 24px;font-size:14px;line-height:1.6;">
+      <table style="width:100%;border-collapse:collapse;">
+        <tr><td style="padding:6px 0;color:#64748b;width:150px;"><strong>Admin Name</strong></td><td style="padding:6px 0;">{safe_name}</td></tr>
+        <tr><td style="padding:6px 0;color:#64748b;"><strong>Email</strong></td><td style="padding:6px 0;"><a href="mailto:{safe_email}">{safe_email}</a></td></tr>
+        <tr><td style="padding:6px 0;color:#64748b;"><strong>Phone</strong></td><td style="padding:6px 0;">{safe_phone}</td></tr>
+        <tr><td style="padding:6px 0;color:#64748b;"><strong>Company Name</strong></td><td style="padding:6px 0;">{safe_company}</td></tr>
+        <tr><td style="padding:6px 0;color:#64748b;"><strong>Tenant Slug</strong></td><td style="padding:6px 0;"><code>{safe_slug}</code></td></tr>
+        <tr><td style="padding:6px 0;color:#64748b;"><strong>Trial Expires</strong></td><td style="padding:6px 0;">{safe_exp}</td></tr>
+        <tr><td style="padding:6px 0;color:#64748b;"><strong>Timestamp</strong></td><td style="padding:6px 0;">{safe_ts}</td></tr>
+      </table>
+    </div>
+  </div>
+</body>
+</html>"""
+
+    text_body = (
+        f"New Free Trial Registered — Curiosity HUB\n"
+        f"Admin Name: {admin_name}\n"
+        f"Email: {email}\n"
+        f"Phone: {phone}\n"
+        f"Company Name: {company_name}\n"
+        f"Tenant Slug: {tenant_slug}\n"
+        f"Trial Expires: {expires_at_str}\n"
+        f"Timestamp: {timestamp_str}\n"
+    )
+    return send_email(to_email, subject, html_body, text_body)

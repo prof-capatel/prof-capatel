@@ -54,6 +54,7 @@ class AttendanceService:
             .filter(
                 AttendanceRecord.tenant_id == tenant_id,
                 AttendanceRecord.student_id == student.id,
+                AttendanceRecord.is_deleted == False,
                 AttendanceRecord.timestamp.between(start_today, end_today),
             )
             .order_by(AttendanceRecord.timestamp.desc())

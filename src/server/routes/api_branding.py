@@ -167,7 +167,9 @@ def update_branding(
         branding.shift_grace_minutes = max(0, min(120, int(payload.shift_grace_minutes)))
 
     if payload.min_checkout_interval_minutes is not None:
-        branding.min_checkout_interval_minutes = max(0, min(360, int(payload.min_checkout_interval_minutes)))
+        branding.min_checkout_interval_minutes = max(0, min(1440, int(payload.min_checkout_interval_minutes)))
+    elif payload.cooldown_minutes is not None:
+        branding.min_checkout_interval_minutes = branding.cooldown_minutes
 
     if payload.payroll_structure is not None:
         branding.payroll_structure = payload.payroll_structure.strip().upper()

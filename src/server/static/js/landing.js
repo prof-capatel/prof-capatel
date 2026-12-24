@@ -109,6 +109,27 @@
     outMo.textContent = monthlyHoursSaved.toLocaleString('en-IN') + ' hrs/mo';
   };
 
+  window.openPricingInquiry = function (editionName) {
+    var sel = document.getElementById('inqEdition');
+    if (sel && editionName) {
+      for (var i = 0; i < sel.options.length; i++) {
+        if (sel.options[i].value.toLowerCase() === editionName.toLowerCase()) {
+          sel.selectedIndex = i;
+          break;
+        }
+      }
+    }
+    var formEl = document.getElementById('inquiryForm');
+    var contactEl = (formEl && formEl.closest('.card')) || document.getElementById('contact');
+    if (contactEl && typeof contactEl.scrollIntoView === 'function') {
+      contactEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    setTimeout(function () {
+      var nameEl = document.getElementById('inqName');
+      if (nameEl) nameEl.focus();
+    }, 350);
+  };
+
   // -----------------------------------------------------------------------
   // 5. Contact Form (Backend POST /api/v1/contact + Direct WhatsApp Option)
   // -----------------------------------------------------------------------
@@ -456,5 +477,20 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     if (document.getElementById('roiStaffCount')) window.updateHomeRoi();
+    try {
+      var params = new URLSearchParams(window.location.search || '');
+      var preEdition = params.get('edition');
+      if (preEdition) {
+        var sel = document.getElementById('inqEdition');
+        if (sel) {
+          for (var i = 0; i < sel.options.length; i++) {
+            if (sel.options[i].value.toLowerCase() === preEdition.toLowerCase()) {
+              sel.selectedIndex = i;
+              break;
+            }
+          }
+        }
+      }
+    } catch (e) {}
   });
 })();

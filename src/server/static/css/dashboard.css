@@ -875,6 +875,20 @@ code {
 /* ==========================================================
    Live Feed List
    ========================================================== */
+.card-body > p,
+.modal-body > p,
+.guide-step-desc,
+.guide-card p {
+  text-align: justify;
+  text-justify: inter-word;
+}
+.stat-card p,
+.feed-item p,
+td p,
+th p {
+  text-align: left;
+}
+
 .feed-list {
   display: flex;
   flex-direction: column;

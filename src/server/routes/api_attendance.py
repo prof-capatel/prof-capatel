@@ -112,6 +112,7 @@ def get_attendance_records(
     node_id: Optional[str] = Query(None, description="Filter by node ID"),
     include_deleted: bool = Query(False, description="Include soft-deleted records"),
     view_mode: Optional[str] = Query("active", description="Filter view mode: active, deleted/trash, all"),
+    sort_by: Optional[str] = Query("timestamp", description="Sort field: timestamp or latest_event"),
     limit: int = Query(300, ge=1, le=2000),
     db: Session = Depends(get_db),
     current_tenant: Tenant = Depends(get_current_tenant),
@@ -170,7 +171,10 @@ def get_attendance_records(
     if node_id:
         query = query.filter(AttendanceRecord.node_id == node_id.strip())
 
-    records = query.order_by(AttendanceRecord.timestamp.desc()).limit(limit).all()
+    if sort_by == "latest_event":
+        records = query.order_by(func.coalesce(AttendanceRecord.check_out_time, AttendanceRecord.timestamp).desc()).limit(limit).all()
+    else:
+        records = query.order_by(AttendanceRecord.timestamp.desc()).limit(limit).all()
 
     tenant_type = (current_tenant.tenant_type or "educational").lower()
     is_corporate = tenant_type in ["corporate", "company", "enterprise"]
@@ -1057,8 +1061,9 @@ def get_self_attendance_config(
             target_tenant = t
 
     branding = target_tenant.branding
-    is_enabled = bool(branding.enable_self_attendance) if branding and branding.enable_self_attendance is not None else False
-    is_geo_set = branding is not None and branding.geo_latitude is not None and branding.geo_longitude is not None
+    is_corporate = (target_tenant.tenant_type or "educational").lower() in ["corporate", "company", "enterprise"]
+    is_enabled = True if is_corporate else (bool(branding.enable_self_attendance) if branding and branding.enable_self_attendance is not None else False)
+    is_geo_set = True if is_corporate else (branding is not None and branding.geo_latitude is not None and branding.geo_longitude is not None)
 
     return {
         "status": "success",
@@ -1105,37 +1110,41 @@ async def self_mark_attendance(
     check_tenant_operational_access(target_tenant)
 
     branding = target_tenant.branding
-    if not branding or not branding.enable_self_attendance:
-        raise HTTPException(
-            status_code=403,
-            detail="Self-attendance is currently disabled by institution administration.",
+    is_corporate = (target_tenant.tenant_type or "educational").lower() in ["corporate", "company", "enterprise"]
+    dist_meters = None
+
+    if not is_corporate:
+        if not branding or not branding.enable_self_attendance:
+            raise HTTPException(
+                status_code=403,
+                detail="Self-attendance is currently disabled by institution administration.",
+            )
+
+        if branding.geo_latitude is None or branding.geo_longitude is None:
+            raise HTTPException(
+                status_code=400,
+                detail="Institution geofence coordinates have not been configured by the administrator.",
+            )
+
+        # 1. Educational Campus Geofence & GPS Accuracy Validation
+        max_radius = branding.geo_radius_meters if branding.geo_radius_meters is not None else 150.0
+        max_acc = branding.max_gps_accuracy_meters if branding.max_gps_accuracy_meters is not None else 50.0
+
+        is_valid_geo, dist_meters, geo_err = validate_geofence(
+            user_lat=latitude,
+            user_lon=longitude,
+            user_accuracy=accuracy,
+            target_lat=branding.geo_latitude,
+            target_lon=branding.geo_longitude,
+            max_radius_meters=max_radius,
+            max_accuracy_meters=max_acc,
         )
 
-    if branding.geo_latitude is None or branding.geo_longitude is None:
-        raise HTTPException(
-            status_code=400,
-            detail="Institution geofence coordinates have not been configured by the administrator.",
-        )
-
-    # 1. Geofence & GPS Accuracy Validation
-    max_radius = branding.geo_radius_meters if branding.geo_radius_meters is not None else 150.0
-    max_acc = branding.max_gps_accuracy_meters if branding.max_gps_accuracy_meters is not None else 50.0
-
-    is_valid_geo, dist_meters, geo_err = validate_geofence(
-        user_lat=latitude,
-        user_lon=longitude,
-        user_accuracy=accuracy,
-        target_lat=branding.geo_latitude,
-        target_lon=branding.geo_longitude,
-        max_radius_meters=max_radius,
-        max_accuracy_meters=max_acc,
-    )
-
-    if not is_valid_geo:
-        raise HTTPException(
-            status_code=403,
-            detail=geo_err or "GPS Geofence validation failed. You must be on campus premises.",
-        )
+        if not is_valid_geo:
+            raise HTTPException(
+                status_code=403,
+                detail=geo_err or "GPS Geofence validation failed. You must be on campus premises.",
+            )
 
     # 2. Read & Decode Camera Image
     contents = await frame.read()
@@ -1145,12 +1154,12 @@ async def self_mark_attendance(
 
     # 3. Biometric Face Detection & Recognition
     enable_anti_spoof = True
-    if branding.enable_anti_spoofing is not None:
+    if branding and branding.enable_anti_spoofing is not None:
         enable_anti_spoof = bool(branding.enable_anti_spoofing)
-    if branding.liveness_mode == "DISABLED":
+    if branding and branding.liveness_mode == "DISABLED":
         enable_anti_spoof = False
 
-    face_thresh = branding.self_attendance_face_threshold if branding.self_attendance_face_threshold is not None else 0.52
+    face_thresh = branding.self_attendance_face_threshold if (branding and branding.self_attendance_face_threshold is not None) else 0.52
 
     try:
         detections = face_engine.detect_and_recognize_faces(
@@ -1199,27 +1208,46 @@ async def self_mark_attendance(
     face_box = det.get("box")
 
     # Cooldown window
-    custom_cooldown_secs = max(60, int((branding.cooldown_minutes or 60) * 60))
+    custom_cooldown_secs = max(60, int(((branding.cooldown_minutes if branding and branding.cooldown_minutes is not None else 60)) * 60))
 
-    # 7. Persist Attendance Record
-    mark_res = attendance_manager.mark_attendance(
-        student_id=student_id,
-        node_id="SELF-ATTENDANCE-MOBILE",
-        confidence_distance=confidence_dist,
-        frame_bgr=image_bgr,
-        face_box=face_box,
-        tenant_id=target_tenant.id,
-        custom_cooldown_seconds=custom_cooldown_secs,
-        geo_latitude=latitude,
-        geo_longitude=longitude,
-        geo_distance_meters=dist_meters,
-        is_self_attendance=True,
-    )
+    # 7. Persist Attendance Record (corporate tenants validate per-branch geofencing via AttendanceService)
+    if is_corporate:
+        from src.services.attendance_service import AttendanceService
+        service = AttendanceService(db)
+        mark_res = service.record_punch(
+            tenant_id=target_tenant.id,
+            student_id=student_id,
+            node_id="SELF-ATTENDANCE-MOBILE",
+            punch_type="AUTO",
+            geo_latitude=latitude,
+            geo_longitude=longitude,
+            geo_accuracy=accuracy,
+            frame_bgr=image_bgr,
+            face_box=face_box,
+            confidence_distance=confidence_dist,
+            custom_cooldown_seconds=custom_cooldown_secs,
+            is_self_attendance=True,
+        )
+        dist_meters = mark_res.get("distance_meters")
+    else:
+        mark_res = attendance_manager.mark_attendance(
+            student_id=student_id,
+            node_id="SELF-ATTENDANCE-MOBILE",
+            confidence_distance=confidence_dist,
+            frame_bgr=image_bgr,
+            face_box=face_box,
+            tenant_id=target_tenant.id,
+            custom_cooldown_seconds=custom_cooldown_secs,
+            geo_latitude=latitude,
+            geo_longitude=longitude,
+            geo_distance_meters=dist_meters,
+            is_self_attendance=True,
+        )
 
     if mark_res.get("cooldown_active"):
         return {
             "status": "cooldown",
-            "message": f"Attendance already recorded recently. Next check-in allowed in {mark_res['cooldown_remaining_minutes']} minutes.",
+            "message": mark_res.get("message") or f"Attendance already recorded recently. Next punch allowed in {mark_res['cooldown_remaining_minutes']} minutes.",
             "cooldown_remaining_seconds": mark_res.get("cooldown_remaining_seconds", 0),
             "student_name": det.get("name"),
             "student_roll": det.get("roll_number"),

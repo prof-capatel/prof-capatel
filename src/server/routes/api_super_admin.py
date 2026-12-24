@@ -34,9 +34,9 @@ router = APIRouter(
 
 # Fallback limits if database is initializing
 DEFAULT_TIER_LIMITS = {
-    "BASIC": {"max_faces": 100, "max_nodes": 2, "name": "Basic Edition (Attendance Only)"},
-    "SMART": {"max_faces": 500, "max_nodes": 10, "name": "Smart Edition (Attendance + Leaves)"},
-    "PRO": {"max_faces": 5000, "max_nodes": 50, "name": "Pro Edition (Full Platform)"},
+    "BASIC": {"max_faces": 30, "max_nodes": 1, "name": "Basic Edition (Attendance Only)"},
+    "SMART": {"max_faces": 200, "max_nodes": 5, "name": "Smart Edition (Attendance + Leaves)"},
+    "PRO": {"max_faces": 999999, "max_nodes": 9999, "name": "Pro Edition (Full Platform)"},
     "FREE": {"max_faces": 50, "max_nodes": 2, "name": "Starter Free Tier"},
     "STANDARD": {"max_faces": 500, "max_nodes": 10, "name": "Standard Campus Tier"},
     "ENTERPRISE": {"max_faces": 5000, "max_nodes": 50, "name": "Enterprise Multi-Campus"},

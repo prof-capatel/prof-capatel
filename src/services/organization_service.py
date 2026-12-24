@@ -49,7 +49,29 @@ class OrganizationService:
             raise HTTPException(status_code=404, detail="Location not found.")
         return loc.to_dict()
 
+    def _enforce_location_edition_limit(self, tenant_id: int) -> None:
+        """Enforce active office/branch location cap for corporate SaaS editions."""
+        tenant = self.db.query(Tenant).filter(Tenant.id == tenant_id).first()
+        if not tenant or getattr(tenant, "tenant_type", "educational") != "corporate":
+            return
+        limit = getattr(tenant, "max_locations_limit", None)
+        if limit is None:
+            return
+        active_count = (
+            self.db.query(CompanyLocation)
+            .filter(CompanyLocation.tenant_id == tenant_id, CompanyLocation.is_active == True)
+            .count()
+        )
+        if active_count >= limit:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Your {tenant.saas_edition.title()} Edition plan allows a maximum of {limit} active office location(s). Please upgrade your plan to add more branches.",
+            )
+
     def create_location(self, tenant_id: int, payload: Any) -> Dict[str, Any]:
+        is_active = payload.is_active if payload.is_active is not None else True
+        if is_active:
+            self._enforce_location_edition_limit(tenant_id)
         code = (payload.code or payload.name[:4]).strip().upper()
         existing = (
             self.db.query(CompanyLocation)
@@ -111,6 +133,8 @@ class OrganizationService:
         if getattr(payload, "self_attendance_geofencing_enabled", None) is not None:
             loc.self_attendance_geofencing_enabled = bool(payload.self_attendance_geofencing_enabled)
         if payload.is_active is not None:
+            if payload.is_active and not loc.is_active:
+                self._enforce_location_edition_limit(tenant_id)
             loc.is_active = payload.is_active
 
         self.db.commit()

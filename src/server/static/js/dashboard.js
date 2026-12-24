@@ -202,9 +202,28 @@
         });
     }
 
+    // Open Dedicated Live Attendance Capture Window (detached focused window or reusable tab)
+    function openLiveCaptureWindow() {
+        const w = Math.min(1320, (window.screen && window.screen.availWidth) ? window.screen.availWidth - 40 : 1280);
+        const h = Math.min(860, (window.screen && window.screen.availHeight) ? window.screen.availHeight - 60 : 820);
+        const left = Math.max(0, Math.round(((window.screen && window.screen.availWidth ? window.screen.availWidth : 1280) - w) / 2));
+        const top = Math.max(0, Math.round(((window.screen && window.screen.availHeight ? window.screen.availHeight : 820) - h) / 2));
+        const win = window.open(
+            "/live-capture",
+            "curiosity_live_capture",
+            `width=${w},height=${h},left=${left},top=${top},menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=yes`
+        );
+        if (win) {
+            win.focus();
+            return false;
+        }
+        return true;
+    }
+    window.openLiveCaptureWindow = openLiveCaptureWindow;
+
     // Format input fields with origin on load
     document.addEventListener('DOMContentLoaded', () => {
-        ['dashPortalUrl', 'dashOnboardUrl'].forEach(id => {
+        ['dashPortalUrl', 'dashOnboardUrl', 'dashAdminLoginUrl', 'dashCheckinUrl', 'dashEmpPortalUrl'].forEach(id => {
             const el = document.getElementById(id);
             if (el && el.value.startsWith('/')) {
                 el.value = window.location.origin + el.value;
@@ -219,6 +238,10 @@
     // ==========================================================
     let captureMediaStream = null;
     let captureIntervalTimer = null;
+    let captureImageCapturer = null;
+    let captureWakeLock = null;
+    let keepAliveAudioCtx = null;
+    let keepAliveOscillator = null;
     let isCaptureIngesting = false;
     let isContinuousActive = false;
     let isInitializingCapture = false;
@@ -326,6 +349,47 @@
         }
     }
 
+    async function startBackgroundKeepAlive() {
+        if ("wakeLock" in navigator && !captureWakeLock) {
+            try {
+                captureWakeLock = await navigator.wakeLock.request("screen");
+                captureWakeLock.addEventListener("release", () => { captureWakeLock = null; });
+            } catch (e) {}
+        }
+        // Lightweight silent WebAudio node helps prevent Chromium from throttling timers when minimized
+        if (window.isDedicatedLiveCapturePage && !keepAliveAudioCtx) {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    keepAliveAudioCtx = new AudioCtx();
+                    const osc = keepAliveAudioCtx.createOscillator();
+                    const gain = keepAliveAudioCtx.createGain();
+                    gain.gain.value = 0.00001;
+                    osc.frequency.value = 20;
+                    osc.connect(gain);
+                    gain.connect(keepAliveAudioCtx.destination);
+                    osc.start();
+                    keepAliveOscillator = osc;
+                }
+            } catch (e) {}
+        }
+    }
+
+    function stopBackgroundKeepAlive() {
+        if (captureWakeLock) {
+            try { captureWakeLock.release(); } catch (e) {}
+            captureWakeLock = null;
+        }
+        if (keepAliveOscillator) {
+            try { keepAliveOscillator.stop(); keepAliveOscillator.disconnect(); } catch (e) {}
+            keepAliveOscillator = null;
+        }
+        if (keepAliveAudioCtx) {
+            try { keepAliveAudioCtx.close(); } catch (e) {}
+            keepAliveAudioCtx = null;
+        }
+    }
+
     async function startContinuousCapture() {
         if (isContinuousActive || isInitializingCapture) return;
         isInitializingCapture = true;
@@ -341,6 +405,7 @@
             isContinuousActive = true;
             window.isContinuousActive = true;
             updateScannerUIState(true);
+            startBackgroundKeepAlive();
 
             // Resilient background capture loop at ~2.5 FPS (every 400ms) with in-flight ingestion guard
             if (captureIntervalTimer) {
@@ -362,6 +427,8 @@
     function stopContinuousCapture() {
         isContinuousActive = false;
         window.isContinuousActive = false;
+        stopBackgroundKeepAlive();
+        captureImageCapturer = null;
         if (captureIntervalTimer) {
             if (typeof captureIntervalTimer.terminate === "function") captureIntervalTimer.terminate();
             else clearInterval(captureIntervalTimer);
@@ -433,6 +500,8 @@
         window.isContinuousActive = false;
         isInterruptedState = true;
         window.isInterruptedState = true;
+        stopBackgroundKeepAlive();
+        captureImageCapturer = null;
 
         if (captureIntervalTimer) {
             if (typeof captureIntervalTimer.terminate === "function") captureIntervalTimer.terminate();
@@ -607,6 +676,7 @@
 
             // Track hardware interruption / disconnect events
             const videoTrack = captureMediaStream.getVideoTracks()[0];
+            captureImageCapturer = (videoTrack && "ImageCapture" in window) ? new ImageCapture(videoTrack) : null;
             if (videoTrack) {
                 videoTrack.onended = () => {
                     console.warn("[Camera] Live capture video track ended / disconnected.");
@@ -664,61 +734,95 @@
         if (!captureMediaStream || isCaptureIngesting) return;
         const video = document.getElementById("captureVideo");
         const canvas = document.getElementById("captureCanvas");
-        if (!video || !canvas || video.videoWidth === 0) return;
+        const videoTrack = captureMediaStream.getVideoTracks()[0];
+        const trackLive = Boolean(videoTrack && videoTrack.readyState === "live");
+        if (!canvas || (!trackLive && (!video || video.videoWidth === 0))) return;
 
         isCaptureIngesting = true;
 
-        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-        }
+        try {
+            let srcW = video && video.videoWidth ? video.videoWidth : 640;
+            let srcH = video && video.videoHeight ? video.videoHeight : 480;
+            let bitmap = null;
 
-        const tempCanvas = document.createElement("canvas");
-        tempCanvas.width = Math.min(640, video.videoWidth);
-        tempCanvas.height = Math.round(tempCanvas.width * (video.videoHeight / video.videoWidth));
-        const ctx = tempCanvas.getContext("2d");
-        ctx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
+            // Grab frame directly from MediaStreamTrack so minimized/unfocused windows keep capturing live frames
+            if (captureImageCapturer && trackLive) {
+                try {
+                    bitmap = await captureImageCapturer.grabFrame();
+                    if (bitmap && bitmap.width > 0) {
+                        srcW = bitmap.width;
+                        srcH = bitmap.height;
+                    }
+                } catch (grabErr) {
+                    bitmap = null;
+                }
+            }
 
-        tempCanvas.toBlob(async (blob) => {
-            if (!blob) {
+            if (!bitmap && (!video || video.videoWidth === 0)) {
                 isCaptureIngesting = false;
                 return;
             }
 
-            const formData = new FormData();
-            formData.append("frame", blob, "dash_frame.jpg");
-            formData.append("node_id", "DASHBOARD-CAMERA");
-            formData.append("location", "Live Terminal");
-            if (isSingleShot) formData.append("is_single_shot", "true");
-            const activeTenantSlug = window.currentTenantSlug || localStorage.getItem("active_tenant_slug") || "";
-            if (activeTenantSlug) formData.append("tenant_id", activeTenantSlug);
+            if (canvas.width !== srcW || canvas.height !== srcH) {
+                canvas.width = srcW;
+                canvas.height = srcH;
+            }
 
-            try {
-                const res = await fetch("/api/v1/nodes/frame", {
-                    method: "POST",
-                    body: formData
-                });
+            const tempCanvas = document.createElement("canvas");
+            tempCanvas.width = Math.min(640, srcW);
+            tempCanvas.height = Math.round(tempCanvas.width * (srcH / srcW));
+            const ctx = tempCanvas.getContext("2d");
 
-                if (res.ok) {
-                    consecutiveIngestErrors = 0;
-                    const data = await res.json();
-                    renderCaptureDetections(data.detections || [], canvas, tempCanvas.width, tempCanvas.height);
-                } else {
+            if (bitmap) {
+                ctx.drawImage(bitmap, 0, 0, tempCanvas.width, tempCanvas.height);
+                try { bitmap.close(); } catch (e) {}
+            } else {
+                ctx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
+            }
+
+            tempCanvas.toBlob(async (blob) => {
+                if (!blob) {
+                    isCaptureIngesting = false;
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append("frame", blob, "dash_frame.jpg");
+                formData.append("node_id", "DASHBOARD-CAMERA");
+                formData.append("location", "Live Terminal");
+                if (isSingleShot) formData.append("is_single_shot", "true");
+                const activeTenantSlug = window.currentTenantSlug || localStorage.getItem("active_tenant_slug") || "";
+                if (activeTenantSlug) formData.append("tenant_id", activeTenantSlug);
+
+                try {
+                    const res = await fetch("/api/v1/nodes/frame", {
+                        method: "POST",
+                        body: formData
+                    });
+
+                    if (res.ok) {
+                        consecutiveIngestErrors = 0;
+                        const data = await res.json();
+                        renderCaptureDetections(data.detections || [], canvas, tempCanvas.width, tempCanvas.height);
+                    } else {
+                        consecutiveIngestErrors++;
+                        if (consecutiveIngestErrors >= 8) {
+                            handleCaptureInterrupted("Recognition backend server error.");
+                        }
+                    }
+                } catch (err) {
+                    console.warn("Frame transmission error:", err);
                     consecutiveIngestErrors++;
                     if (consecutiveIngestErrors >= 8) {
-                        handleCaptureInterrupted("Recognition backend server error.");
+                        handleCaptureInterrupted("Network connection to recognition server interrupted.");
                     }
+                } finally {
+                    isCaptureIngesting = false;
                 }
-            } catch (err) {
-                console.warn("Frame transmission error:", err);
-                consecutiveIngestErrors++;
-                if (consecutiveIngestErrors >= 8) {
-                    handleCaptureInterrupted("Network connection to recognition server interrupted.");
-                }
-            } finally {
-                isCaptureIngesting = false;
-            }
-        }, "image/jpeg", 0.75);
+            }, "image/jpeg", 0.75);
+        } catch (outerErr) {
+            isCaptureIngesting = false;
+        }
     }
 
     function renderCaptureDetections(detections, canvas, frameW = 640, frameH = 480) {
@@ -766,7 +870,11 @@
                     // Mirrored canvas coordinates
                     const mirroredX = canvas.width - (x + w);
 
-                    ctx.strokeStyle = isMatch ? "#10b981" : "#f59e0b";
+                    const isCooldown = Boolean(isMatch && !det.attendance_logged && det.cooldown_active);
+                    const remSecs = Number(det.cooldown_remaining_seconds || 0);
+                    const waitLabel = remSecs >= 60 ? `${Math.max(1, Math.round(remSecs / 60))}m` : `${Math.max(1, remSecs)}s`;
+
+                    ctx.strokeStyle = isCooldown ? "#f59e0b" : (isMatch ? "#10b981" : "#f59e0b");
                     ctx.lineWidth = 3;
                     ctx.beginPath();
                     if (typeof ctx.roundRect === "function") {
@@ -777,13 +885,14 @@
                     ctx.stroke();
 
                     // Draw Label Pill
-                    ctx.fillStyle = isMatch ? "rgba(16, 185, 129, 0.9)" : "rgba(245, 158, 11, 0.9)";
-                    const labelW = Math.max(110, w);
+                    ctx.fillStyle = isCooldown ? "rgba(245, 158, 11, 0.92)" : (isMatch ? "rgba(16, 185, 129, 0.9)" : "rgba(245, 158, 11, 0.9)");
+                    const boxText = isCooldown ? `${name} (Wait ${waitLabel})` : `${name} (${conf}%)`;
+                    const labelW = Math.max(isCooldown ? 155 : 110, w);
                     ctx.fillRect(mirroredX, Math.max(0, y - 24), labelW, 24);
 
                     ctx.fillStyle = "#ffffff";
                     ctx.font = "bold 12px sans-serif";
-                    ctx.fillText(`${name} (${conf}%)`, mirroredX + 6, Math.max(16, y - 7));
+                    ctx.fillText(boxText, mirroredX + 6, Math.max(16, y - 7));
                 } catch (drawErr) {
                     console.warn("Canvas box draw notice:", drawErr);
                 }
@@ -801,6 +910,17 @@
                     }
                 } catch (toastErr) {
                     console.error("Toast trigger notice:", toastErr);
+                }
+            } else if (isMatch && det.cooldown_active) {
+                try {
+                    const cdKey = `cd_${String(studentId || name || roll || "matched_face")}`;
+                    const lastSeen = lastRecognitionTimes.get(cdKey) || 0;
+                    if (now - lastSeen >= 5000) {
+                        lastRecognitionTimes.set(cdKey, now);
+                        showCaptureToast(name, roll, conf, "COOLDOWN", det.message || "");
+                    }
+                } catch (toastErr) {
+                    console.warn("Cooldown toast notice:", toastErr);
                 }
             }
         });
@@ -829,9 +949,10 @@
         }
 
         const pType = (punchType || "CHECK_IN").toUpperCase();
+        const isCooldownToast = pType === "COOLDOWN";
         const isCheckOut = pType.includes("OUT") || pType === "CHECK_OUT";
 
-        // Format headline: "Checked In: Jane Smith" or "Checked Out: Jane Smith"
+        // Format headline: "Checked In: Jane Smith", "Checked Out: Jane Smith", or Cooldown active notice
         let headlineText = "";
         let badgeText = "";
         let iconClass = "fa-solid fa-check";
@@ -841,7 +962,16 @@
         let borderTint = "rgba(16, 185, 129, 0.85)";
         let shadowTint = "rgba(16, 185, 129, 0.45)";
 
-        if (isCheckOut) {
+        if (isCooldownToast) {
+            headlineText = `Cooldown Active: ${name}`;
+            badgeText = "COOLDOWN ACTIVE";
+            iconClass = "fa-solid fa-hourglass-half";
+            gradientBg = "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)";
+            badgeColor = "#fbbf24";
+            badgeBg = "rgba(245, 158, 11, 0.25)";
+            borderTint = "rgba(245, 158, 11, 0.85)";
+            shadowTint = "rgba(245, 158, 11, 0.45)";
+        } else if (isCheckOut) {
             headlineText = `Checked Out: ${name}`;
             badgeText = "CHECKED OUT";
             iconClass = "fa-solid fa-arrow-right-from-bracket";
@@ -869,9 +999,13 @@
             actionBadge.style.borderColor = borderTint;
         }
         if (subEl) {
-            const idText = roll ? `ID: ${roll}` : 'Enrolled';
-            const deptText = dept ? ` • ${dept}` : '';
-            subEl.innerText = `${idText}${deptText}`;
+            if (isCooldownToast && dept) {
+                subEl.innerText = dept;
+            } else {
+                const idText = roll ? `ID: ${roll}` : 'Enrolled';
+                const deptText = dept ? ` • ${dept}` : '';
+                subEl.innerText = `${idText}${deptText}`;
+            }
         }
         if (confEl) confEl.innerText = `${conf}% MATCH`;
         if (timeEl) {
@@ -931,17 +1065,17 @@
         if (refreshIcon) refreshIcon.classList.add("fa-spin");
 
         try {
-            const res = await fetch("/api/v1/attendance/records?limit=15&view_mode=active");
+            const res = await fetch("/api/v1/attendance/records?limit=15&view_mode=active&sort_by=latest_event");
             if (res.ok) {
                 const data = await res.json();
                 const records = data.records || [];
                 if (feedContainer) {
                     if (records.length === 0) {
                         feedContainer.innerHTML = `
-                            <div id="emptyFeedState" style="text-align: center; padding: 40px 16px; color: var(--text-muted); background: var(--bg-subtle); border-radius: var(--radius-sm); border: 1px dashed var(--border-color); margin: auto 0;">
+                            <div id="emptyFeedState" style="text-align: center; padding: 48px 16px; color: var(--text-muted); background: var(--bg-subtle); border-radius: var(--radius-sm); border: 1px dashed var(--border-color); margin: auto 0;">
                                 <i class="fa-solid fa-video" style="font-size: 28px; margin-bottom: 10px; color: var(--accent-primary); opacity: 0.8;"></i>
                                 <p style="font-weight: 600; font-size: 13px; color: var(--text-heading);">Awaiting face recognition events...</p>
-                                <p style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">Click <strong>Start Attendance Capture</strong> on the camera feed card to mark attendance.</p>
+                                <p style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">Recognized employees will appear here with Check-In and Check-Out dates &amp; times.</p>
                             </div>
                         `;
                     } else {
@@ -953,15 +1087,19 @@
                             const isOverride = r.is_manual_override;
                             const initial = name.charAt(0).toUpperCase();
                             const pType = (r.punch_type || "CHECK_IN").toUpperCase();
-                            const isCheckOut = pType.includes("OUT") || pType === "CHECK_OUT";
-                            const confPct = r.match_confidence_pct || 98;
-                            const timeDisplay = r.check_in_formatted || r.timestamp_formatted || (r.timestamp ? `${r.timestamp} IST` : "Just now");
+                            const hasCheckOut = Boolean(r.check_out_time);
+                            const isCheckOut = pType.includes("OUT") || pType === "CHECK_OUT" || hasCheckOut;
+
+                            const rawIn = r.check_in_time || r.timestamp;
+                            const rawOut = r.check_out_time;
+                            const inDisplay = rawIn ? (formatAttendanceDateTime(rawIn) || rawIn) : "—";
+                            const outDisplay = rawOut ? (formatAttendanceDateTime(rawOut) || rawOut) : "—";
 
                             let punchBadge = isCheckOut
-                                ? `<span class="badge badge-sky" style="font-size: 10px;"><i class="fa-solid fa-arrow-right-from-bracket"></i> Check-Out</span>`
-                                : `<span class="badge badge-present" style="font-size: 10px;"><i class="fa-solid fa-circle-check"></i> Check-In</span>`;
+                                ? `<span class="badge badge-sky" style="font-size: 10px;"><i class="fa-solid fa-arrow-right-from-bracket"></i> Checked Out</span>`
+                                : `<span class="badge badge-present" style="font-size: 10px;"><i class="fa-solid fa-circle-check"></i> Checked In</span>`;
                             if (isOverride) {
-                                punchBadge = `<span class="badge badge-amber" style="font-size: 10px;"><i class="fa-solid fa-user-check"></i> Override</span>`;
+                                punchBadge = `<span class="badge badge-amber" style="font-size: 10px;"><i class="fa-solid fa-user-check"></i> Manual</span>`;
                             }
 
                             html += `
@@ -973,15 +1111,22 @@
                                         <div class="feed-details" style="overflow: hidden;">
                                             <h4 style="font-size: 13px; font-weight: 700; color: var(--text-heading); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(name)}</h4>
                                             <div class="feed-meta" style="font-size: 11px; color: var(--text-muted); display: flex; gap: 6px; align-items: center; margin-top: 2px;">
-                                                <span>Roll: <strong>${escapeHtml(roll)}</strong></span>
-                                                <span>•</span>
+                                                <span>ID: <strong>${escapeHtml(roll)}</strong></span>
+                                                <span>&bull;</span>
                                                 <span>Node: <strong>${escapeHtml(node)}</strong></span>
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="feed-item-right" style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0;">
+                                    <div class="feed-item-right" style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0;">
                                         ${punchBadge}
-                                        <div class="feed-timestamp" style="font-size: 11px; font-family: monospace; color: var(--text-secondary);">${escapeHtml(timeDisplay)}</div>
+                                        <div class="feed-times-grid" style="display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end;">
+                                            <span class="feed-time-chip in-chip" style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-family: monospace; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-heading); white-space: nowrap;">
+                                                <i class="fa-solid fa-right-to-bracket" style="color: #10b981;"></i> IN: <strong>${escapeHtml(inDisplay)}</strong>
+                                            </span>
+                                            <span class="feed-time-chip out-chip ${hasCheckOut ? '' : 'out-empty'}" style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-family: monospace; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-card); color: ${hasCheckOut ? 'var(--text-heading)' : 'var(--text-muted)'}; white-space: nowrap;">
+                                                <i class="fa-solid fa-right-from-bracket" style="color: #0284c7;"></i> OUT: <strong>${escapeHtml(outDisplay)}</strong>
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
                             `;
@@ -1219,5 +1364,181 @@
         return s;
     }
     window.formatAttendanceDateTime = formatAttendanceDateTime;
+
+    // ==========================================================
+    // SHARED MANUAL CHECK IN/OUT HANDLERS (Dashboard & Live Capture)
+    // ==========================================================
+    if (typeof window.openManualOverrideModal !== "function") {
+        window.openManualOverrideModal = async function() {
+            const modal = document.getElementById("manualOverrideModal");
+            if (!modal) return;
+
+            const select = document.getElementById("overrideStudentSelect");
+            if (select && select.options.length <= 1) {
+                try {
+                    const res = await fetch("/api/v1/enroll/students");
+                    if (res.ok) {
+                        const data = await res.json();
+                        const students = data.students || [];
+                        select.innerHTML = '<option value="">-- Choose Member --</option>';
+                        students.forEach(s => {
+                            const opt = document.createElement("option");
+                            opt.value = s.id;
+                            opt.textContent = `${s.name} (${s.roll_number} - ${s.department || 'General'})`;
+                            select.appendChild(opt);
+                        });
+                    }
+                } catch (e) {}
+            }
+
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            const tsInput = document.getElementById("overrideTimestamp");
+            if (tsInput) tsInput.value = now.toISOString().slice(0, 16);
+
+            const alertBox = document.getElementById("overrideResultAlert");
+            if (alertBox) alertBox.style.display = "none";
+
+            const btn = document.getElementById("btnSaveOverride");
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-check"></i> Force Mark Present';
+            }
+
+            modal.classList.add("active");
+            modal.style.display = "flex";
+        };
+    }
+
+    if (typeof window.closeManualOverrideModal !== "function") {
+        window.closeManualOverrideModal = function() {
+            const modal = document.getElementById("manualOverrideModal");
+            if (modal) {
+                modal.classList.remove("active");
+                modal.style.display = "none";
+            }
+        };
+    }
+
+    if (typeof window.onOverrideStudentChanged !== "function") {
+        window.onOverrideStudentChanged = async function() {
+            const studentId = document.getElementById("overrideStudentSelect")?.value;
+            const banner = document.getElementById("overrideStudentStatusBanner");
+            if (!banner) return;
+            if (!studentId) {
+                banner.style.display = "none";
+                return;
+            }
+            try {
+                const res = await fetch(`/api/v1/attendance/employee-status/${studentId}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    banner.style.display = "flex";
+                    if (data.status === "CHECKED_IN") {
+                        banner.style.background = "var(--badge-sky-bg, rgba(56,189,248,0.12))";
+                        banner.style.color = "var(--badge-sky-text, #0284c7)";
+                        banner.innerHTML = `<i class="fa-solid fa-circle-arrow-right"></i> Currently <strong>Checked In</strong> at ${data.check_in_time || 'N/A'}`;
+                    } else if (data.status === "CHECKED_OUT") {
+                        banner.style.background = "var(--badge-emerald-bg, rgba(16,185,129,0.12))";
+                        banner.style.color = "var(--badge-emerald-text, #059669)";
+                        banner.innerHTML = `<i class="fa-solid fa-circle-check"></i> Checked Out at ${data.check_out_time || 'N/A'}`;
+                    } else {
+                        banner.style.background = "var(--bg-subtle)";
+                        banner.style.color = "var(--text-muted)";
+                        banner.innerHTML = `<i class="fa-regular fa-clock"></i> Not punched yet today`;
+                    }
+                }
+            } catch (e) {
+                banner.style.display = "none";
+            }
+        };
+    }
+
+    if (typeof window.onOverridePunchTypeChanged !== "function") {
+        window.onOverridePunchTypeChanged = function() {};
+    }
+
+    if (typeof window.applyReasonPreset !== "function") {
+        window.applyReasonPreset = function() {
+            const preset = document.getElementById("overridePresetSelect")?.value;
+            const reasonInput = document.getElementById("overrideReasonInput");
+            if (reasonInput && preset && preset !== "Custom") {
+                reasonInput.value = preset;
+            }
+        };
+    }
+
+    if (typeof window.submitManualOverride !== "function") {
+        window.submitManualOverride = async function(e) {
+            if (e && typeof e.preventDefault === "function") e.preventDefault();
+            const studentId = document.getElementById("overrideStudentSelect")?.value;
+            const punchType = document.getElementById("overridePunchType")?.value || "AUTO";
+            const timestamp = document.getElementById("overrideTimestamp")?.value;
+            const reason = document.getElementById("overrideReasonInput")?.value;
+            const overrideBy = document.getElementById("overrideByInput")?.value || "System Administrator";
+
+            if (!studentId || !timestamp || !reason) {
+                alert("Please complete all required manual override fields.");
+                return;
+            }
+
+            const saveBtn = document.getElementById("btnSaveOverride");
+            const alertBox = document.getElementById("overrideResultAlert");
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Recording...';
+            }
+
+            try {
+                const res = await fetch("/api/v1/attendance/manual-override", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        student_id: parseInt(studentId, 10),
+                        punch_type: punchType,
+                        timestamp: timestamp,
+                        reason: reason,
+                        override_by: overrideBy,
+                    }),
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    if (alertBox) {
+                        alertBox.style.display = "block";
+                        alertBox.style.background = "var(--badge-emerald-bg, rgba(16,185,129,0.12))";
+                        alertBox.style.color = "var(--badge-emerald-text, #059669)";
+                        alertBox.innerHTML = '<i class="fa-solid fa-circle-check"></i> ' + (data.message || "Attendance manually recorded!");
+                    }
+                    setTimeout(() => {
+                        window.closeManualOverrideModal();
+                        if (typeof window.refreshLiveRecognitionFeed === "function") window.refreshLiveRecognitionFeed();
+                        if (typeof window.loadStats === "function") window.loadStats();
+                    }, 650);
+                } else {
+                    if (alertBox) {
+                        alertBox.style.display = "block";
+                        alertBox.style.background = "var(--badge-rose-bg, rgba(239,68,68,0.12))";
+                        alertBox.style.color = "var(--badge-rose-text, #dc2626)";
+                        alertBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> ' + (data.detail || "Manual override failed.");
+                    }
+                    if (saveBtn) {
+                        saveBtn.disabled = false;
+                        saveBtn.innerHTML = '<i class="fa-solid fa-check"></i> Force Mark Present';
+                    }
+                }
+            } catch (err) {
+                if (alertBox) {
+                    alertBox.style.display = "block";
+                    alertBox.style.background = "var(--badge-rose-bg, rgba(239,68,68,0.12))";
+                    alertBox.style.color = "var(--badge-rose-text, #dc2626)";
+                    alertBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Network error.';
+                }
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.innerHTML = '<i class="fa-solid fa-check"></i> Force Mark Present';
+                }
+            }
+        };
+    }
 
 

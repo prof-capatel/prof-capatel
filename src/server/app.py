@@ -115,6 +115,7 @@ PRIVATE_NOINDEX_PREFIXES = (
     "/demo",
     "/super-admin",
     "/dashboard",
+    "/live-capture",
     "/employees",
     "/students",
     "/payroll",

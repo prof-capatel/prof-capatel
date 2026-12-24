@@ -180,6 +180,59 @@ def page_dashboard(
     )
 
 
+@router.get("/live-capture", response_class=HTMLResponse)
+def page_live_capture(
+    request: Request,
+    db: Session = Depends(get_db),
+    fallback_tenant: Tenant = Depends(get_current_tenant),
+):
+    """
+    Dedicated Live Attendance Capture Window.
+    Opens in a standalone browser window for distraction-free continuous face capture
+    and background persistence without main dashboard navigation clutter.
+    """
+    emp_redirect = check_employee_portal_redirect(request, db)
+    if emp_redirect:
+        return emp_redirect
+
+    current_tenant, current_user = resolve_scoped_tenant_and_user(request, db, fallback_tenant)
+
+    if not current_user:
+        return RedirectResponse(url="/saas", status_code=303)
+    if current_user.role == "TEACHER":
+        return RedirectResponse(url="/teacher-portal", status_code=303)
+    if current_user.role in ["STUDENT", "EMPLOYEE"]:
+        return RedirectResponse(url="/logs", status_code=303)
+
+    tenant_type = (current_tenant.tenant_type or "educational").lower()
+    is_corporate = tenant_type in ["corporate", "company", "enterprise"]
+
+    recent_logs = (
+        db.query(AttendanceRecord)
+        .filter(AttendanceRecord.tenant_id == current_tenant.id, AttendanceRecord.is_deleted == False)
+        .order_by(func.coalesce(AttendanceRecord.check_out_time, AttendanceRecord.timestamp).desc())
+        .limit(15)
+        .all()
+    )
+    branding = get_branding_dict(db, current_tenant.id)
+    all_tenants = get_all_active_tenants(db)
+
+    return render_template(
+        request,
+        "live_capture.html",
+        {
+            "page_title": "Live Attendance Capture",
+            "active_page": "live-capture",
+            "is_corporate": is_corporate,
+            "recent_logs": [r.to_dict() for r in recent_logs],
+            "branding": branding,
+            "current_tenant": current_tenant.to_dict(),
+            "all_tenants": all_tenants,
+            "current_user": current_user.to_dict() if current_user else None,
+        },
+    )
+
+
 @router.get("/students", response_class=HTMLResponse)
 @router.get("/employees", response_class=HTMLResponse)
 def page_students(

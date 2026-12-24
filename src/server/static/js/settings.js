@@ -578,6 +578,30 @@ function copyEmployeeOnboardLink(btn) {
     copyToClipboardWithFallback(fullUrl, btn);
 }
 
+function copyAdminLoginLink(btn) {
+    const span = document.getElementById("adminLoginUrlSpan");
+    if (!span) return;
+    const text = span.innerText.trim();
+    const fullUrl = text.startsWith("http") ? text : (window.location.origin + text);
+    copyToClipboardWithFallback(fullUrl, btn);
+}
+
+function copyFacePortalLink(btn) {
+    const span = document.getElementById("facePortalUrlSpan");
+    if (!span) return;
+    const text = span.innerText.trim();
+    const fullUrl = text.startsWith("http") ? text : (window.location.origin + text);
+    copyToClipboardWithFallback(fullUrl, btn);
+}
+
+function copyGeofencingEmployeePortalLink(btn) {
+    const span = document.getElementById("geofencingEmployeePortalUrlSpan");
+    if (!span) return;
+    const text = span.innerText.trim();
+    const fullUrl = text.startsWith("http") ? text : (window.location.origin + text);
+    copyToClipboardWithFallback(fullUrl, btn);
+}
+
 function resetBrandColor() {
     document.getElementById("brandAccentColorPicker").value = "#6366f1";
     document.getElementById("brandAccentColorText").value = "#6366f1";
@@ -598,7 +622,8 @@ async function saveBrandingDetails(e) {
     const temporalFrames = parseInt(document.getElementById("brandTemporalFrames").value) || 3;
     const audioChime = document.getElementById("brandAudioChime").checked;
     const hapticFeedback = document.getElementById("brandHapticFeedback").checked;
-    const enableSelfAttendance = document.getElementById("brandSelfAttendanceToggle").checked;
+    const selfToggleEl = document.getElementById("brandSelfAttendanceToggle");
+    const enableSelfAttendance = selfToggleEl ? selfToggleEl.checked : undefined;
     const rawLat = document.getElementById("brandGeoLatitude") ? document.getElementById("brandGeoLatitude").value.trim() : "";
     const rawLon = document.getElementById("brandGeoLongitude") ? document.getElementById("brandGeoLongitude").value.trim() : "";
     const geoLat = rawLat ? parseFloat(rawLat) : null;
@@ -610,39 +635,44 @@ async function saveBrandingDetails(e) {
     const shiftCheckIn = document.getElementById("brandShiftCheckIn") ? document.getElementById("brandShiftCheckIn").value.trim() : "10:30";
     const shiftCheckOut = document.getElementById("brandShiftCheckOut") ? document.getElementById("brandShiftCheckOut").value.trim() : "18:00";
     const shiftGrace = document.getElementById("brandShiftGrace") ? parseInt(document.getElementById("brandShiftGrace").value) || 15 : 15;
-    const minCheckoutInterval = document.getElementById("brandMinCheckoutInterval") ? parseInt(document.getElementById("brandMinCheckoutInterval").value) || 15 : 15;
+    const minCheckoutEl = document.getElementById("brandMinCheckoutInterval");
+    const minCheckoutInterval = minCheckoutEl ? (parseInt(minCheckoutEl.value) || cooldownMins) : cooldownMins;
 
     const alertBox = document.getElementById("brandingSaveAlert");
+
+    const payloadBody = {
+        institution_name: instName,
+        short_code: shortCode,
+        tagline: tagline,
+        header_badge_text: badgeText,
+        contact_email: email || null,
+        primary_accent_color: color,
+        cooldown_minutes: cooldownMins,
+        enable_anti_spoofing: antiSpoofing,
+        liveness_mode: livenessMode,
+        temporal_frames_required: temporalFrames,
+        enable_audio_chime: audioChime,
+        enable_haptic_feedback: hapticFeedback,
+        geo_latitude: geoLat,
+        geo_longitude: geoLon,
+        geo_radius_meters: geoRadius,
+        max_gps_accuracy_meters: gpsAccuracy,
+        self_attendance_face_threshold: faceThreshold,
+        mobile_require_face_verification: document.getElementById('brandMobileRequireFaceToggle')?.checked || false,
+        shift_check_in_time: shiftCheckIn,
+        shift_check_out_time: shiftCheckOut,
+        shift_grace_minutes: shiftGrace,
+        min_checkout_interval_minutes: minCheckoutInterval,
+    };
+    if (enableSelfAttendance !== undefined) {
+        payloadBody.enable_self_attendance = enableSelfAttendance;
+    }
 
     try {
         const res = await fetch("/api/v1/branding", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                institution_name: instName,
-                short_code: shortCode,
-                tagline: tagline,
-                header_badge_text: badgeText,
-                contact_email: email || null,
-                primary_accent_color: color,
-                cooldown_minutes: cooldownMins,
-                enable_anti_spoofing: antiSpoofing,
-                liveness_mode: livenessMode,
-                temporal_frames_required: temporalFrames,
-                enable_audio_chime: audioChime,
-                enable_haptic_feedback: hapticFeedback,
-                enable_self_attendance: enableSelfAttendance,
-                geo_latitude: geoLat,
-                geo_longitude: geoLon,
-                geo_radius_meters: geoRadius,
-                max_gps_accuracy_meters: gpsAccuracy,
-                self_attendance_face_threshold: faceThreshold,
-                mobile_require_face_verification: document.getElementById('brandMobileRequireFaceToggle')?.checked || false,
-                shift_check_in_time: shiftCheckIn,
-                shift_check_out_time: shiftCheckOut,
-                shift_grace_minutes: shiftGrace,
-                min_checkout_interval_minutes: minCheckoutInterval,
-            }),
+            body: JSON.stringify(payloadBody),
         });
         const data = await res.json();
 
@@ -1523,8 +1553,8 @@ window.updateBrandingLivePreview = updateBrandingLivePreview;
 window.syncColorInput = syncColorInput;
 window.syncColorPicker = syncColorPicker;
 window.setCooldownPreset = setCooldownPreset;
-window.updateThresholdDisplay = updateThresholdDisplay;
-window.updateToleranceDisplay = updateToleranceDisplay;
+window.updateCooldownDisplay = updateCooldownDisplay;
+window.updateCooldownFromInput = updateCooldownFromInput;
 window.setLivenessPreset = setLivenessPreset;
 window.saveBrandingDetails = saveBrandingDetails;
 window.resetBrandColor = resetBrandColor;
@@ -1532,6 +1562,9 @@ window.resetInstituteLogo = resetInstituteLogo;
 window.copyUniversalEmployeePortalLink = copyUniversalEmployeePortalLink;
 window.copyPermanentCheckinLink = copyPermanentCheckinLink;
 window.copyEmployeeOnboardLink = copyEmployeeOnboardLink;
+window.copyAdminLoginLink = copyAdminLoginLink;
+window.copyFacePortalLink = copyFacePortalLink;
+window.copyGeofencingEmployeePortalLink = copyGeofencingEmployeePortalLink;
 window.initOfficeMap = initOfficeMap;
 window.searchMapLocation = searchMapLocation;
 window.fetchAdminGpsLocation = fetchAdminGpsLocation;
@@ -1547,17 +1580,17 @@ window.deleteSettingsLocation = deleteSettingsLocation;
 window.openAddDepartmentModal = openAddDepartmentModal;
 window.openEditDeptModal = openEditDeptModal;
 window.closeDeptModal = closeDeptModal;
-window.submitDeptModal = submitDeptModal;
+window.saveDepartmentModal = saveDepartmentModal;
 window.deleteDepartment = deleteDepartment;
 window.openAddDesignationModal = openAddDesignationModal;
 window.openEditDesignationModal = openEditDesignationModal;
-window.closeDesignationModal = closeDesignationModal;
-window.submitDesignationModal = submitDesignationModal;
+window.closeSettingsDesignationModal = closeSettingsDesignationModal;
+window.saveSettingsDesignationModal = saveSettingsDesignationModal;
 window.deleteSettingsDesignation = deleteSettingsDesignation;
 window.openAddShiftModal = openAddShiftModal;
 window.openEditShiftModal = openEditShiftModal;
 window.closeShiftModal = closeShiftModal;
-window.submitShiftModal = submitShiftModal;
+window.saveShiftModal = saveShiftModal;
 window.deleteShift = deleteShift;
 window.setDefaultShift = setDefaultShift;
 window.saveSystemPreferences = saveSystemPreferences;

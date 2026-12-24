@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="warm">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <title>Live Attendance Capture - {{ branding.short_code if branding and branding.short_code else 'FA-HUB' }} | {{ branding.institution_name if branding and branding.institution_name else current_tenant.name }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/dashboard.css?v=2.8.1">
+
+    {% if branding and branding.primary_accent_color and branding.primary_accent_color != '#c2410c' and branding.primary_accent_color != '#6366f1' and branding.primary_accent_color != '#1e40af' %}
+    <style>
+        :root, [data-theme="academic"], [data-theme="light"], [data-theme="warm"] {
+            --accent-primary: {{ branding.primary_accent_color }};
+            --accent-gradient: linear-gradient(135deg, {{ branding.primary_accent_color }} 0%, #ea580c 100%);
+        }
+    </style>
+    {% endif %}
+
+    <script>
+        (function() {
+            try {
+                const defaultTheme = "{{ 'warm' if is_corporate else 'academic' }}";
+                const savedTheme = localStorage.getItem("app_theme") || defaultTheme;
+                document.documentElement.setAttribute("data-theme", savedTheme);
+            } catch (e) {}
+        })();
+        window.isDedicatedLiveCapturePage = true;
+        window.currentTenantSlug = {{ (current_tenant.slug or "") | tojson | safe }};
+    </script>
+
+    <style>
+        body.capture-window-body {
+            min-height: 100vh;
+            background: var(--bg-body);
+            color: var(--text-primary);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .capture-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 14px 24px;
+            background: var(--bg-card);
+            border-bottom: 1.5px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            flex-wrap: wrap;
+        }
+        .capture-main {
+            width: 100%;
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: 20px 24px 28px;
+            flex: 1;
+            box-sizing: border-box;
+        }
+        .feed-times-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: flex-end;
+            margin-top: 2px;
+        }
+        .feed-time-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            font-family: monospace;
+            padding: 3px 8px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-card);
+            color: var(--text-heading);
+            white-space: nowrap;
+        }
+        .feed-time-chip.in-chip i { color: #10b981; }
+        .feed-time-chip.out-chip i { color: #0284c7; }
+        .feed-time-chip.out-empty { color: var(--text-muted); }
+
+        @keyframes radarScan {
+            0% { top: 0%; opacity: 0.8; }
+            50% { top: 97%; opacity: 1; }
+            100% { top: 0%; opacity: 0.8; }
+        }
+        @keyframes toastPopIn {
+            0% { transform: translateY(14px) scale(0.94); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        @keyframes toastPopOut {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(10px) scale(0.94); opacity: 0; }
+        }
+        .toast-anim-in { animation: toastPopIn 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        .toast-anim-out { animation: toastPopOut 0.25s ease-in forwards; }
+        .scanner-active-glow {
+            border-color: #10b981 !important;
+            box-shadow: 0 0 24px rgba(16, 185, 129, 0.25) !important;
+        }
+        @media (max-width: 768px) {
+            .capture-topbar { padding: 12px 14px; }
+            .capture-main { padding: 14px; }
+            .feed-times-grid { justify-content: flex-start; }
+        }
+    </style>
+</head>
+<body class="capture-window-body">
+    <header class="capture-topbar">
+        <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+            {% if branding and branding.logo_url %}
+            <img src="{{ branding.logo_url }}" alt="Organization Logo" style="width: 40px; height: 40px; border-radius: var(--radius-xs); object-fit: contain; background: var(--bg-subtle); padding: 3px; border: 1.5px solid var(--border-color); flex-shrink: 0;">
+            {% else %}
+            <div class="brand-icon" style="width: 40px; height: 40px; border-radius: var(--radius-xs); flex-shrink: 0;">
+                <i class="fa-solid fa-camera-viewfinder"></i>
+            </div>
+            {% endif %}
+            <div style="min-width: 0;">
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <h1 style="font-size: 16px; font-weight: 800; color: var(--text-heading); margin: 0;">{{ branding.institution_name if branding and branding.institution_name else current_tenant.name }}</h1>
+                    <span class="badge badge-present" style="font-size: 10px;">
+                        <span class="pulse-dot"></span> LIVE CAPTURE WINDOW
+                    </span>
+                </div>
+                <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+                    Background-persistent face check-in &amp; check-out terminal (continues running if minimized)
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <div class="theme-select-box" style="display: flex; align-items: center; gap: 6px; background: var(--bg-subtle); padding: 5px 10px; border-radius: var(--radius-sm); border: 1.5px solid var(--border-color);" title="Switch Visual Theme">
+                <i id="themeIconIndicator" class="fa-solid fa-palette" style="color: var(--accent-primary); font-size: 12px;"></i>
+                <select id="appThemeSelect" class="theme-select" onchange="setAppTheme(this.value)" style="background: transparent; border: none; color: var(--text-primary); font-weight: 700; font-size: 12px; outline: none; cursor: pointer;">
+                    <option value="light">Clean Light</option>
+                    <option value="dark">Midnight Dark</option>
+                    <option value="warm">Warm</option>
+                </select>
+            </div>
+            <button type="button" class="btn btn-secondary" onclick="window.close();" style="padding: 7px 13px; font-size: 12px; font-weight: 700;">
+                <i class="fa-solid fa-xmark"></i> Close Window
+            </button>
+        </div>
+    </header>
+
+    <main class="capture-main">
+        <div class="dash-hero-grid" style="margin-bottom: 0;">
+            <!-- Left Column: Live Camera Feed -->
+            <div id="inlineCameraCardWrapper" style="position: relative;">
+                <div id="inlineCameraCard" class="card" style="background: var(--bg-card); border: 1.5px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); overflow: hidden; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div id="cameraCardHeader" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--bg-subtle); border-bottom: 1px solid var(--border-color);">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-camera-viewfinder" style="color: var(--accent-primary); font-size: 14px;"></i>
+                            <strong style="font-size: 13.5px; color: var(--text-heading);">Live Camera Feed</strong>
+                            <span id="cameraStatusPill" class="badge badge-unknown" style="font-size: 10px; padding: 2px 7px;">● STARTING</span>
+                        </div>
+                        <button type="button" id="btnToggleSound" class="btn btn-secondary" onclick="toggleScannerSound()" style="padding: 4px 8px; font-size: 11px;" title="Toggle Match Chime Sound">
+                            <i id="soundIcon" class="fa-solid fa-volume-high" style="color: var(--accent-primary);"></i>
+                        </button>
+                    </div>
+
+                    <div class="card-body" style="padding: 16px; display: flex; flex-direction: column; gap: 12px; flex: 1; justify-content: space-between;">
+                        <div id="cameraViewportContainer" style="position: relative; width: 100%; min-height: 300px; max-height: 420px; aspect-ratio: 16 / 10; background: #000; border-radius: var(--radius-md); overflow: hidden; display: flex; align-items: center; justify-content: center; border: 2px solid var(--border-color); box-shadow: 0 6px 20px rgba(0,0,0,0.35);">
+                            <video id="captureVideo" autoplay playsinline muted style="width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);"></video>
+                            <canvas id="captureCanvas" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"></canvas>
+                            <div id="scannerRadarLine" style="display: none; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, transparent, #10b981, #6366f1, #10b981, transparent); box-shadow: 0 0 14px #10b981; animation: radarScan 2.2s ease-in-out infinite; z-index: 5; pointer-events: none;"></div>
+
+                            <div id="captureStandbyOverlay" style="position: absolute; inset: 0; background: rgba(11, 15, 25, 0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; text-align: center; padding: 20px; z-index: 10;">
+                                <div style="width: 52px; height: 52px; border-radius: 50%; background: rgba(99, 102, 241, 0.15); border: 2px dashed var(--accent-primary); display: flex; align-items: center; justify-content: center; font-size: 22px; margin-bottom: 10px;">
+                                    <i class="fa-solid fa-camera" style="color: var(--accent-primary);"></i>
+                                </div>
+                                <h4 id="captureStandbyTitle" style="font-size: 14.5px; font-weight: 800; margin: 0 0 4px 0; color: #f8fafc;">Starting Camera Scanner...</h4>
+                                <p id="captureStandbyDesc" style="font-size: 11.5px; color: #94a3b8; max-width: 280px; margin: 0 0 14px 0; line-height: 1.35;">
+                                    Connecting webcam for continuous employee check-ins and check-outs.
+                                </p>
+                                <button type="button" class="btn btn-primary" onclick="toggleContinuousCapture()" style="font-size: 12.5px; font-weight: 700; padding: 8px 18px; border-radius: var(--radius-sm); display: flex; align-items: center; gap: 7px;">
+                                    <i class="fa-solid fa-play"></i>
+                                    <span>Start Attendance Capture</span>
+                                </button>
+                            </div>
+
+                            <div id="captureMatchToast" class="recognition-flash-hud" style="display: none; position: absolute; bottom: 12px; left: 12px; right: 12px; background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: white; padding: 11px 15px; border-radius: var(--radius-md); border: 1.5px solid rgba(16, 185, 129, 0.75); box-shadow: 0 10px 30px rgba(0,0,0,0.6); z-index: 25; pointer-events: none;">
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                                    <div style="display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1;">
+                                        <div id="toastIconWrapper" style="width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; flex-shrink: 0;">
+                                            <i id="toastStatusIcon" class="fa-solid fa-check"></i>
+                                        </div>
+                                        <div style="overflow: hidden; flex: 1;">
+                                            <div style="display: flex; align-items: center; gap: 6px;">
+                                                <span id="toastActionBadge" class="badge" style="background: rgba(16, 185, 129, 0.25); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.5); font-weight: 800; font-size: 10px; padding: 2px 6px; text-transform: uppercase;">CHECKED IN</span>
+                                                <span id="toastMatchTime" style="font-size: 10.5px; color: #94a3b8; font-family: monospace;">Just now</span>
+                                            </div>
+                                            <h4 id="toastMatchName" style="font-size: 13.5px; font-weight: 800; margin: 2px 0 0 0; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Checked In</h4>
+                                            <div id="toastMatchSub" style="font-size: 11px; color: #cbd5e1; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">ID</div>
+                                        </div>
+                                    </div>
+                                    <span id="toastMatchConfidence" class="badge" style="background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); font-weight: 800; font-size: 10.5px; padding: 3px 7px;">98% MATCH</span>
+                                </div>
+                            </div>
+
+                            <div id="hudLiveTag" style="display: none; position: absolute; top: 10px; left: 10px; z-index: 15; background: rgba(0, 0, 0, 0.65); color: #10b981; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 12px; border: 1px solid rgba(16, 185, 129, 0.4); align-items: center; gap: 5px;">
+                                <span style="width: 7px; height: 7px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981; display: inline-block;"></span>
+                                <span id="hudFpsText">2.5 FPS</span>
+                            </div>
+                        </div>
+
+                        <div style="width: 100%; display: flex; flex-direction: column; gap: 9px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <div style="display: flex; align-items: center; gap: 6px; flex: 1; min-width: 160px;">
+                                    <i class="fa-solid fa-video" style="color: var(--text-muted); font-size: 11.5px;"></i>
+                                    <select id="captureCameraSelect" class="form-input" style="font-size: 11.5px; padding: 5px 8px; height: 32px;" onchange="switchCaptureCamera(this.value)">
+                                        <option value="">Default Web Camera</option>
+                                    </select>
+                                </div>
+                                <div style="font-size: 11.5px; color: var(--text-muted); display: flex; align-items: center; gap: 4px;">
+                                    <i class="fa-solid fa-stopwatch" style="color: var(--accent-amber);"></i>
+                                    <span>Debounce: <strong id="debounceDisplay">3s</strong></span>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; gap: 8px; width: 100%;">
+                                <button type="button" id="btnCardToggleCapture" class="btn btn-primary" onclick="toggleContinuousCapture()" style="flex: 1; font-size: 13px; font-weight: 700; padding: 10px 14px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; gap: 7px;">
+                                    <i id="btnCardIcon" class="fa-solid fa-play"></i>
+                                    <span id="btnCardText">Start Attendance Capture</span>
+                                </button>
+                                <button type="button" id="btnSingleShot" class="btn btn-secondary" onclick="captureManualSingleShot()" style="font-size: 12.5px; padding: 10px 14px; border-radius: var(--radius-sm);" title="Take single frame capture test">
+                                    <i class="fa-solid fa-camera"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Dual Check-In & Check-Out Live Recognition Feed -->
+            <div class="card" style="background: var(--bg-card); border: 1.5px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); display: flex; flex-direction: column; overflow: hidden; height: 100%;">
+                <div class="card-header" style="padding: 12px 18px; background: var(--bg-subtle); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <i class="fa-solid fa-bolt" style="color: var(--accent-primary); font-size: 14px;"></i>
+                        <strong style="font-size: 13.5px; color: var(--text-heading);">Live Recognition Feed</strong>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" id="btnRefreshLiveFeed" class="btn btn-secondary" onclick="refreshLiveRecognitionFeed()" style="padding: 4px 10px; font-size: 11.5px; font-weight: 700;">
+                            <i id="btnRefreshLiveFeedIcon" class="fa-solid fa-rotate"></i>
+                            <span>Refresh</span>
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="openManualOverrideModal()" style="padding: 4px 10px; font-size: 11.5px; font-weight: 700; color: var(--accent-primary);">
+                            <i class="fa-solid fa-user-check"></i>
+                            <span>Manual check in/out</span>
+                        </button>
+                        <span id="streamStatusBadge" class="badge badge-present" style="font-size: 10px; padding: 3px 8px;">
+                            <span class="pulse-dot"></span> LIVE STREAM
+                        </span>
+                    </div>
+                </div>
+
+                <div class="card-body" style="padding: 14px 16px; flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+                    <div id="liveFeedContainer" class="feed-list" style="overflow-y: auto; max-height: 520px; flex: 1; padding-right: 4px;">
+                        {% if recent_logs %}
+                            {% for log in recent_logs %}
+                            {% set cin = log.check_in_time or log.timestamp %}
+                            {% set cout = log.check_out_time %}
+                            {% set is_out = (log.punch_type or '')|upper == 'CHECK_OUT' or cout %}
+                            <div class="feed-item" style="padding: 10px 12px; margin-bottom: 8px; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                                <div class="feed-item-left" style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                                    <div class="feed-avatar" style="width: 36px; height: 36px; font-size: 13px; flex-shrink: 0;">
+                                        {% if log.snapshot_path %}
+                                            <img src="/data/{{ log.snapshot_path }}" alt="Face" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+                                        {% else %}
+                                            <span>{{ log.student_name[0] if log.student_name else 'U' }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="feed-details" style="overflow: hidden;">
+                                        <h4 style="font-size: 13px; font-weight: 700; color: var(--text-heading); margin: 0;">{{ log.student_name }}</h4>
+                                        <div class="feed-meta" style="font-size: 11px; color: var(--text-muted); display: flex; gap: 6px; align-items: center; margin-top: 2px;">
+                                            <span>ID: <strong>{{ log.roll_number }}</strong></span>
+                                            <span>&bull;</span>
+                                            <span>Node: <strong>{{ log.node_id }}</strong></span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="feed-item-right" style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0;">
+                                    {% if log.is_manual_override %}
+                                        <span class="badge badge-amber" style="font-size: 10px;"><i class="fa-solid fa-user-check"></i> Manual</span>
+                                    {% elif is_out %}
+                                        <span class="badge badge-sky" style="font-size: 10px;"><i class="fa-solid fa-arrow-right-from-bracket"></i> Checked Out</span>
+                                    {% else %}
+                                        <span class="badge badge-present" style="font-size: 10px;"><i class="fa-solid fa-circle-check"></i> Checked In</span>
+                                    {% endif %}
+                                    <div class="feed-times-grid">
+                                        <span class="feed-time-chip in-chip"><i class="fa-solid fa-right-to-bracket"></i> IN: <strong class="js-fmt-dt" data-dt="{{ cin or '' }}">{{ cin or '—' }}</strong></span>
+                                        <span class="feed-time-chip out-chip {% if not cout %}out-empty{% endif %}"><i class="fa-solid fa-right-from-bracket"></i> OUT: <strong class="js-fmt-dt" data-dt="{{ cout or '' }}">{{ cout if cout else '—' }}</strong></span>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div id="emptyFeedState" style="text-align: center; padding: 48px 16px; color: var(--text-muted); background: var(--bg-subtle); border-radius: var(--radius-sm); border: 1px dashed var(--border-color); margin: auto 0;">
+                                <i class="fa-solid fa-video" style="font-size: 28px; margin-bottom: 10px; color: var(--accent-primary); opacity: 0.8;"></i>
+                                <p style="font-weight: 600; font-size: 13px; color: var(--text-heading);">Awaiting face recognition events...</p>
+                                <p style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">Recognized employees will appear here with Check-In and Check-Out dates &amp; times.</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Manual Attendance Modal -->
+    <div id="manualOverrideModal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 520px;">
+            <div class="modal-header">
+                <h3>
+                    <i class="fa-solid fa-user-check" style="color: var(--accent-primary);"></i>
+                    <span>Manual check in/out</span>
+                </h3>
+                <button class="modal-close" onclick="closeManualOverrideModal()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="manualOverrideForm" onsubmit="submitManualOverride(event)">
+                <div class="modal-body">
+                    <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 16px;">
+                        Record attendance manually with an audit log entry.
+                    </p>
+                    <div class="form-group">
+                        <label class="form-label">Select Member *</label>
+                        <select id="overrideStudentSelect" class="form-control" required onchange="onOverrideStudentChanged()">
+                            <option value="">-- Choose Member --</option>
+                        </select>
+                    </div>
+                    <div id="overrideStudentStatusBanner" style="display: none; padding: 10px 14px; border-radius: var(--radius-sm); font-size: 12px; margin-bottom: 14px; align-items: center; gap: 8px;"></div>
+                    <div class="form-group" id="overrideActionGroup">
+                        <label class="form-label">Punch Action *</label>
+                        <select id="overridePunchType" class="form-control" onchange="onOverridePunchTypeChanged()">
+                            <option value="AUTO">Auto (Check-Out if checked in, else Check-In)</option>
+                            <option value="CHECK_IN">Force Check-In</option>
+                            <option value="CHECK_OUT">Force Check-Out</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Attendance Date &amp; Time *</label>
+                        <input type="datetime-local" id="overrideTimestamp" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Justification Preset</label>
+                        <select id="overridePresetSelect" class="form-control" onchange="applyReasonPreset()">
+                            <option value="Admin Manual Verification">Admin Manual Verification</option>
+                            <option value="Medical Leave / Approved Exception">Medical Leave / Approved Exception</option>
+                            <option value="Biometric Hardware Malfunction">Biometric Hardware Malfunction</option>
+                            <option value="Official Institutional Duty">Official Duty / Field Visit</option>
+                            <option value="Custom">Other (Custom Reason)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Detailed Audit Reason *</label>
+                        <input type="text" id="overrideReasonInput" class="form-control" value="Admin Manual Verification" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Authorized Admin Sign-Off</label>
+                        <input type="text" id="overrideByInput" class="form-control" value="{{ current_user.full_name if current_user else 'System Administrator' }}">
+                    </div>
+                    <div id="overrideResultAlert" style="display: none; margin-top: 12px; padding: 12px; border-radius: var(--radius-sm); font-size: 12.5px;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeManualOverrideModal()">Cancel</button>
+                    <button type="submit" id="btnSaveOverride" class="btn btn-primary">
+                        <i class="fa-solid fa-check"></i> Force Mark Present
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/static/js/dashboard.js?v=2.9.1"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            // Format SSR timestamps immediately for clear date/time readability
+            document.querySelectorAll(".js-fmt-dt").forEach((el) => {
+                const raw = el.getAttribute("data-dt");
+                if (raw && typeof window.formatAttendanceDateTime === "function") {
+                    el.textContent = window.formatAttendanceDateTime(raw) || "—";
+                }
+            });
+            // Refresh live feed sorted by latest check-in/out event
+            if (typeof window.refreshLiveRecognitionFeed === "function") {
+                window.refreshLiveRecognitionFeed();
+            }
+            // Auto-start webcam capture immediately in capture mode
+            if (typeof window.startContinuousCapture === "function") {
+                window.startContinuousCapture();
+            }
+        });
+
+        window.addEventListener("pagehide", () => {
+            if (typeof window.stopContinuousCapture === "function") window.stopContinuousCapture();
+        });
+        window.addEventListener("beforeunload", () => {
+            if (typeof window.stopContinuousCapture === "function") window.stopContinuousCapture();
+        });
+    </script>
+</body>
+</html>

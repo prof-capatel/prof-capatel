@@ -110,17 +110,20 @@ class AttendanceManager:
         if last_time is None:
             with SessionLocal() as db:
                 latest_record = (
-                    db.query(AttendanceRecord.timestamp)
+                    db.query(AttendanceRecord.timestamp, AttendanceRecord.check_out_time)
                     .filter(
                         AttendanceRecord.tenant_id == tenant_id,
                         AttendanceRecord.student_id == student_id,
+                        AttendanceRecord.is_deleted == False,
                     )
                     .order_by(AttendanceRecord.timestamp.desc())
                     .first()
                 )
-                if latest_record and latest_record[0]:
-                    last_time = latest_record[0].timestamp()
-                    self._last_logged_cache[key] = last_time
+                if latest_record:
+                    ref_dt = latest_record[1] or latest_record[0]
+                    if ref_dt:
+                        last_time = ref_dt.timestamp()
+                        self._last_logged_cache[key] = last_time
 
         if last_time is None:
             return True, 0, cooldown_secs
@@ -198,40 +201,6 @@ class AttendanceManager:
         """
         with self._lock:
             cache_key = (tenant_id, student_id)
-            current_time = time.time()
-            last_logged_time = self._last_logged_cache.get(cache_key)
-
-            # Fallback to MySQL database if not in memory (e.g. server restart)
-            if last_logged_time is None:
-                with SessionLocal() as db_check:
-                    latest_record = (
-                        db_check.query(AttendanceRecord.timestamp)
-                        .filter(
-                            AttendanceRecord.tenant_id == tenant_id,
-                            AttendanceRecord.student_id == student_id,
-                        )
-                        .order_by(AttendanceRecord.timestamp.desc())
-                        .first()
-                    )
-                    if latest_record and latest_record[0]:
-                        last_logged_time = latest_record[0].timestamp()
-                        self._last_logged_cache[cache_key] = last_logged_time
-
-            # In-memory sliding debounce: suppress duplicate hits within debounce window for live edge cameras
-            if node_id != "MOBILE-APP" and not is_self_attendance and now_dt is None and (custom_cooldown_seconds is None or custom_cooldown_seconds > 0):
-                debounce_limit = 10.0
-                if custom_cooldown_seconds is not None and custom_cooldown_seconds > 0:
-                    debounce_limit = min(10.0, float(custom_cooldown_seconds) / 2.0)
-                if last_logged_time is not None and (current_time - last_logged_time) < debounce_limit:
-                    remaining = max(1, int(debounce_limit - (current_time - last_logged_time)))
-                    return {
-                        "attendance_logged": False,
-                        "cooldown_active": True,
-                        "cooldown_remaining_seconds": remaining,
-                        "cooldown_remaining_minutes": round(remaining / 60, 2),
-                        "cooldown_window_minutes": round(debounce_limit / 60, 2),
-                        "message": "Attendance already recorded recently. Please wait a moment.",
-                    }
 
             now = now_dt if now_dt is not None else get_ist_now()
             today = now.date()
@@ -251,12 +220,13 @@ class AttendanceManager:
                 if custom_cooldown_seconds is not None:
                     min_interval_secs = max(0, int(custom_cooldown_seconds))
                 else:
+                    # Unified Sliding Attendance Cooldown Window across all corporate cameras & mobile check-ins
+                    cd_mins = branding.cooldown_minutes if (branding and branding.cooldown_minutes is not None) else None
                     chk_mins = branding.min_checkout_interval_minutes if (branding and branding.min_checkout_interval_minutes is not None) else None
-                    if chk_mins is not None:
-                        effective_mins = chk_mins
+                    if is_corporate:
+                        effective_mins = cd_mins if cd_mins is not None else (chk_mins if chk_mins is not None else 60)
                     else:
-                        cd_mins = branding.cooldown_minutes if (branding and branding.cooldown_minutes is not None) else None
-                        effective_mins = cd_mins if cd_mins is not None else 15
+                        effective_mins = cd_mins if cd_mins is not None else (chk_mins if chk_mins is not None else 15)
                     min_interval_secs = max(0, int(effective_mins * 60))
 
                 min_checkout_interval = max(1, round(min_interval_secs / 60)) if min_interval_secs >= 60 else (round(min_interval_secs / 60.0, 2) if min_interval_secs > 0 else 0)
@@ -359,20 +329,19 @@ class AttendanceManager:
                                 "roll_number": student.roll_number,
                             }
 
-                        # Debounce buffer between check-in and checkout (prevents rapid double-taps for edge cameras)
-                        effective_out_debounce = 0
-                        if node_id != "MOBILE-APP" and not is_self_attendance and (custom_cooldown_seconds is None or custom_cooldown_seconds > 0):
-                            effective_out_debounce = min(30, min_interval_secs) if min_interval_secs > 0 else 0
-                        if effective_out_debounce > 0 and elapsed_secs < effective_out_debounce:
-                            remaining_secs = max(1, int(effective_out_debounce - elapsed_secs))
+                        # Enforce unified Sliding Attendance Cooldown Window across kiosks & mobile app
+                        if min_interval_secs > 0 and elapsed_secs < min_interval_secs:
+                            remaining_secs = max(1, int(min_interval_secs - elapsed_secs))
+                            rem_mins = max(1, int(round(remaining_secs / 60))) if remaining_secs >= 60 else remaining_secs
+                            wait_str = f"{rem_mins} min(s)" if remaining_secs >= 60 else f"{remaining_secs}s"
                             return {
                                 "attendance_logged": False,
                                 "punch_type": "CHECK_IN",
                                 "cooldown_active": True,
                                 "cooldown_remaining_seconds": remaining_secs,
                                 "cooldown_remaining_minutes": round(remaining_secs / 60, 1),
-                                "cooldown_window_minutes": round(effective_out_debounce / 60, 2),
-                                "message": f"Check-In recorded at {ref_time.strftime('%I:%M %p')}. Checkout enabled in {remaining_secs}s.",
+                                "cooldown_window_minutes": round(min_interval_secs / 60, 2),
+                                "message": f"Check-In already logged at {ref_time.strftime('%I:%M %p')}. Cooldown active: Checkout enabled in {wait_str}.",
                             }
 
                         # Buffer elapsed: Execute Valid Check-Out Punch
@@ -445,22 +414,21 @@ class AttendanceManager:
                                 "roll_number": student.roll_number,
                             }
 
-                        # Debounce buffer between previous checkout and next check-in (prevents rapid double-taps, e.g. 15-30s)
+                        # Enforce unified Sliding Attendance Cooldown Window between check-out and next check-in
                         if completed_record is not None and completed_record.check_out_time is not None:
                             elapsed_since_out = max(0.0, (now - completed_record.check_out_time).total_seconds())
-                            effective_in_debounce = 0
-                            if node_id != "MOBILE-APP" and not is_self_attendance and (custom_cooldown_seconds is None or custom_cooldown_seconds > 0):
-                                effective_in_debounce = min(30, min_interval_secs) if min_interval_secs > 0 else 0
-                            if effective_in_debounce > 0 and elapsed_since_out < effective_in_debounce:
-                                remaining_secs = max(1, int(effective_in_debounce - elapsed_since_out))
+                            if min_interval_secs > 0 and elapsed_since_out < min_interval_secs:
+                                remaining_secs = max(1, int(min_interval_secs - elapsed_since_out))
+                                rem_mins = max(1, int(round(remaining_secs / 60))) if remaining_secs >= 60 else remaining_secs
+                                wait_str = f"{rem_mins} min(s)" if remaining_secs >= 60 else f"{remaining_secs}s"
                                 return {
                                     "attendance_logged": False,
                                     "punch_type": "CHECK_IN",
                                     "cooldown_active": True,
                                     "cooldown_remaining_seconds": remaining_secs,
                                     "cooldown_remaining_minutes": round(remaining_secs / 60, 1),
-                                    "cooldown_window_minutes": round(effective_in_debounce / 60, 2),
-                                    "message": f"Check-Out already logged at {completed_record.check_out_time.strftime('%I:%M %p')}. Next Check-In enabled in {remaining_secs}s.",
+                                    "cooldown_window_minutes": round(min_interval_secs / 60, 2),
+                                    "message": f"Check-Out already logged at {completed_record.check_out_time.strftime('%I:%M %p')}. Cooldown active: Next Check-In enabled in {wait_str}.",
                                 }
 
                         # Check-in allowed: Evaluate shift on-time vs late check-in

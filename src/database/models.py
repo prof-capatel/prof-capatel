@@ -157,6 +157,16 @@ class Tenant(Base):
         """Determines if the tenant edition includes Indian Statutory Payroll & CTC (Pro only)."""
         return self.saas_edition == "PRO"
 
+    @property
+    def max_employees_limit(self):
+        """Maximum active employees allowed by SaaS edition (None = unlimited)."""
+        return {"BASIC": 30, "SMART": 200}.get(self.saas_edition, None)
+
+    @property
+    def max_locations_limit(self):
+        """Maximum active office/branch locations allowed by SaaS edition (None = unlimited)."""
+        return {"BASIC": 1, "SMART": 5}.get(self.saas_edition, None)
+
     def to_dict(self):
         t_uuid = self.uuid or self.slug
         admin_login_path = f"/auth/token-login/{t_uuid}/{self.admin_token}" if (t_uuid and self.admin_token) else None
@@ -177,6 +187,8 @@ class Tenant(Base):
             "saas_edition": self.saas_edition,
             "has_leave_module": self.has_leave_module,
             "has_payroll_module": self.has_payroll_module,
+            "max_employees_limit": self.max_employees_limit,
+            "max_locations_limit": self.max_locations_limit,
             "financial_year_start_month": self.financial_year_start_month or 4,
             "subscription_status": self.subscription_status or "ACTIVE",
             "max_face_encodings": self.max_face_encodings or 500,

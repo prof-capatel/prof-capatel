@@ -3,6 +3,7 @@ Free Demo Self-Service Provisioning API with AWS SES SMTP Integration.
 Provides OTP generation, verification, and automated 7-day Pro Edition corporate tenant provisioning.
 """
 
+import os
 import re
 import json
 import time
@@ -33,7 +34,12 @@ from src.database.models import (
 from src.utils.auth_utils import hash_password, verify_password
 from src.server.rbac_middleware import create_access_token
 from src.utils.timezone import get_ist_now
-from src.utils.email import send_otp_email, send_demo_welcome_email, send_email
+from src.utils.email import (
+    send_otp_email,
+    send_demo_welcome_email,
+    send_contact_inquiry_notification_email,
+    send_trial_registration_notification_email,
+)
 from src.utils.rate_limit import PersistentRateLimiter, get_client_ip
 
 logger = logging.getLogger("api_demo")
@@ -268,8 +274,8 @@ def verify_otp_and_provision(
         subscription_plan="PRO",
         subscription_status="ACTIVE",
         subscription_expires_at=expires_at,
-        max_face_encodings=500,
-        max_nodes=10,
+        max_face_encodings=999999,
+        max_nodes=9999,
         admin_token=admin_token,
         onboarding_token=onboarding_token,
         attendance_slug=attendance_slug,
@@ -357,7 +363,7 @@ def verify_otp_and_provision(
 
     # 7. Dispatch Welcome Credentials Email
     try:
-        send_demo_welcome_email(
+        welcome_sent = send_demo_welcome_email(
             to_email=clean_email,
             recipient_name=name,
             company_name=company_name,
@@ -366,8 +372,31 @@ def verify_otp_and_provision(
             password=raw_admin_password,
             expires_at_str=expires_str,
         )
+        if not welcome_sent:
+            logger.error(f"Welcome credentials email failed for '{clean_email}' (SMTP returned False).")
     except Exception as e:
-        logger.warning(f"Error dispatching welcome credentials email: {e}")
+        logger.error(f"Error dispatching welcome credentials email: {e}", exc_info=True)
+
+    # 7b. Notify Curiosity HUB Admin Inbox on New Free Trial Signup (non-fatal)
+    hostname = (request.url.hostname or "").lower()
+    trial_ts_str = now_ist.strftime("%d-%b-%Y %I:%M:%S %p IST")
+    if hostname != "testserver" and os.getenv("DISABLE_OUTBOUND_EMAILS") != "1":
+        try:
+            trial_sent = send_trial_registration_notification_email(
+                admin_name=name,
+                email=clean_email,
+                phone=mobile,
+                company_name=company_name,
+                tenant_slug=new_tenant.slug,
+                expires_at_str=expires_str,
+                timestamp_str=trial_ts_str,
+            )
+            if not trial_sent:
+                logger.error(f"Trial admin notification email failed for '{new_tenant.slug}' (SMTP returned False).")
+        except Exception as exc:
+            logger.error(f"Trial admin notification email error: {exc}", exc_info=True)
+    else:
+        logger.info(f"[TESTSERVER TRIAL LOGGED] {company_name} ({new_tenant.slug}) <{clean_email}> (outbound email disabled)")
 
     # 8. Create Access Token & Set Authentication Cookies for Instant Seamless Access
     token = create_access_token(
@@ -448,23 +477,23 @@ def submit_contact_inquiry(payload: ContactInquiryRequest, request: Request):
     _LIMITER.record_hit(ip_key, HOUR_WINDOW_SECONDS)
 
     hostname = (request.url.hostname or "").lower()
-    if hostname not in ("localhost", "127.0.0.1", "testserver"):
+    if hostname != "testserver" and os.getenv("DISABLE_OUTBOUND_EMAILS") != "1":
         try:
-            body_txt = (
-                f"New Website Inquiry from {clean_name} ({clean_company})\n"
-                f"Email: {clean_email}\nPhone: {clean_phone}\n"
-                f"Edition: {clean_edition}\nMessage: {clean_msg or '-'}\n"
+            inquiry_sent = send_contact_inquiry_notification_email(
+                name=clean_name,
+                company_name=clean_company,
+                email=clean_email,
+                phone=clean_phone,
+                edition=clean_edition,
+                message=clean_msg,
+                timestamp_str=now_ist.strftime("%d-%b-%Y %I:%M:%S %p IST"),
             )
-            send_email(
-                to_email="curiosityhub.co.in@gmail.com",
-                subject=f"Curiosity HUB Inquiry — {clean_company} ({clean_edition})",
-                html_content=f"<pre style='font-family:sans-serif;'>{body_txt}</pre>",
-                text_content=body_txt,
-            )
+            if not inquiry_sent:
+                logger.error(f"Contact inquiry email failed for '{clean_company}' <{clean_email}> (SMTP returned False).")
         except Exception as exc:
-            logger.warning(f"Contact email dispatch warning: {exc}")
+            logger.error(f"Contact email dispatch error: {exc}", exc_info=True)
     else:
-        logger.info(f"[LOCAL INQUIRY LOGGED] {clean_company} <{clean_email}> (email dispatch skipped on localhost)")
+        logger.info(f"[TESTSERVER INQUIRY LOGGED] {clean_company} <{clean_email}> (outbound email disabled)")
 
     wa_text = (
         f"Hello Curiosity HUB, I am {clean_name} from {clean_company} "
