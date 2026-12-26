@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -27,32 +26,70 @@ class FaceLoginScreen extends StatefulWidget {
 
 class _FaceLoginScreenState extends State<FaceLoginScreen> {
   final CameraWebService _cameraService = CameraWebService();
+  bool _showFaceScanner = false;
+  bool _isInitializingCamera = false;
   bool _isCameraReady = false;
   bool _isAuthenticating = false;
   String? _errorMessage;
-  Uint8List? _capturedImageBytes;
-  int _countdownSeconds = 3;
+  int _countdownSeconds = 2;
   Timer? _countdownTimer;
   bool _isCountingDown = false;
 
   @override
   void initState() {
     super.initState();
-    _initCamera();
+    // Do not auto-start camera on launch; activate only when user taps "Scan Face to Log In"
   }
 
-  Future<void> _initCamera() async {
+  void _stopFaceScan() {
+    _countdownTimer?.cancel();
+    _cameraService.dispose();
+    if (mounted) {
+      setState(() {
+        _showFaceScanner = false;
+        _isInitializingCamera = false;
+        _isCameraReady = false;
+        _isCountingDown = false;
+        _isAuthenticating = false;
+      });
+    }
+  }
+
+  Future<void> _startFaceScan() async {
+    if (_isInitializingCamera || _isAuthenticating) return;
+    _countdownTimer?.cancel();
+    setState(() {
+      _showFaceScanner = true;
+      _isInitializingCamera = true;
+      _isCameraReady = false;
+      _isCountingDown = false;
+      _errorMessage = null;
+    });
+
     try {
       await _cameraService.initialize(useFrontCamera: true);
-      if (mounted) {
-        setState(() {
-          _isCameraReady = true;
-          _errorMessage = null;
-        });
+      if (!mounted) {
+        _cameraService.dispose();
+        return;
       }
+      if (!_showFaceScanner) {
+        // User cancelled while camera was initializing
+        _cameraService.dispose();
+        return;
+      }
+      setState(() {
+        _isCameraReady = true;
+        _isInitializingCamera = false;
+        _errorMessage = null;
+      });
+      _startAutoCaptureCountdown();
     } catch (e) {
+      _cameraService.dispose();
       if (mounted) {
         setState(() {
+          _showFaceScanner = false;
+          _isInitializingCamera = false;
+          _isCameraReady = false;
           _errorMessage = ErrorFormatter.format(e);
         });
       }
@@ -60,45 +97,29 @@ class _FaceLoginScreenState extends State<FaceLoginScreen> {
   }
 
   Future<void> _openSetupScreen() async {
-    _countdownTimer?.cancel();
-    setState(() {
-      _isCountingDown = false;
-      _isCameraReady = false;
-    });
-    _cameraService.dispose();
+    _stopFaceScan();
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const TenantServerSetupScreen(isEditing: true)),
     );
-    if (mounted) {
-      _initCamera();
-    }
   }
 
   Future<void> _openRegistrationScreen() async {
-    _countdownTimer?.cancel();
-    setState(() {
-      _isCountingDown = false;
-      _isCameraReady = false;
-    });
-    _cameraService.dispose();
+    _stopFaceScan();
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const EmployeeRegistrationScreen()),
     );
-    if (mounted) {
-      _initCamera();
-    }
   }
 
   void _startAutoCaptureCountdown() {
-    if (_isAuthenticating || !mounted) return;
+    if (_isAuthenticating || !mounted || !_showFaceScanner || !_isCameraReady) return;
     _countdownTimer?.cancel();
     setState(() {
-      _countdownSeconds = 3;
+      _countdownSeconds = 2;
       _isCountingDown = true;
     });
 
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
+      if (!mounted || !_showFaceScanner) {
         timer.cancel();
         return;
       }
@@ -115,7 +136,7 @@ class _FaceLoginScreenState extends State<FaceLoginScreen> {
   Future<void> _handleFaceLogin() async {
     _countdownTimer?.cancel();
     setState(() => _isCountingDown = false);
-    if (_isAuthenticating) return;
+    if (_isAuthenticating || !_isCameraReady) return;
 
     setState(() {
       _isAuthenticating = true;
@@ -125,19 +146,12 @@ class _FaceLoginScreenState extends State<FaceLoginScreen> {
     try {
       final frameBytes = await _cameraService.captureFrame();
       if (frameBytes == null) {
-        // User dismissed camera or cancelled
         if (mounted) {
           setState(() {
             _isAuthenticating = false;
           });
         }
         return;
-      }
-
-      if (mounted) {
-        setState(() {
-          _capturedImageBytes = frameBytes;
-        });
       }
 
       final authProvider = context.read<AuthProvider>();
@@ -654,125 +668,124 @@ class _FaceLoginScreenState extends State<FaceLoginScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                  // Camera Preview Container
-                  Container(
-                    width: double.infinity,
-                    height: 320,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF161B22),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: _isAuthenticating
-                            ? const Color(0xFF6366F1)
-                            : Colors.white.withOpacity(0.1),
-                        width: 2,
+                  // Expandable On-Demand Camera Preview Container (Hidden until "Scan Face to Log In" is tapped)
+                  if (_showFaceScanner) ...[
+                    Container(
+                      width: double.infinity,
+                      height: 320,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF161B22),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: _isAuthenticating
+                              ? const Color(0xFF6366F1)
+                              : Colors.white.withOpacity(0.1),
+                          width: 2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.4),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.4),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        // Live front camera viewport (CameraX on Android, HTML5 Video on Web)
-                        if (_isCameraReady)
-                          Positioned.fill(
-                            child: FittedBox(
-                              fit: BoxFit.cover,
-                              child: SizedBox(
-                                width: 400,
-                                height: 533,
-                                child: _cameraService.buildPreview(),
+                      clipBehavior: Clip.antiAlias,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          if (_isCameraReady)
+                            Positioned.fill(
+                              child: FittedBox(
+                                fit: BoxFit.cover,
+                                child: SizedBox(
+                                  width: 400,
+                                  height: 533,
+                                  child: _cameraService.buildPreview(),
+                                ),
                               ),
+                            )
+                          else
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const CircularProgressIndicator(color: Color(0xFF6366F1)),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'Starting front camera...',
+                                  style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12),
+                                ),
+                              ],
                             ),
-                          )
-                        else
-                          Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const CircularProgressIndicator(color: Color(0xFF6366F1)),
-                              const SizedBox(height: 12),
-                              Text(
-                                'Starting front camera...',
-                                style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12),
-                              ),
-                            ],
-                          ),
 
-                        // Face reticle oval overlay
-                        IgnorePointer(
-                          child: Container(
-                            width: 190,
-                            height: 240,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(95),
-                              border: Border.all(
-                                color: _isAuthenticating
-                                    ? const Color(0xFF10B981)
-                                    : (_isCountingDown ? const Color(0xFF6366F1) : Colors.white.withOpacity(0.4)),
-                                width: 2.5,
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        // Auto-Capture Floating Countdown Badge
-                        if (_isCountingDown && !_isAuthenticating)
-                          Positioned(
-                            bottom: 14,
+                          IgnorePointer(
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                              width: 190,
+                              height: 240,
                               decoration: BoxDecoration(
-                                color: Colors.black.withOpacity(0.78),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: const Color(0xFF818CF8)),
+                                borderRadius: BorderRadius.circular(95),
+                                border: Border.all(
+                                  color: _isAuthenticating
+                                      ? const Color(0xFF10B981)
+                                      : (_isCountingDown ? const Color(0xFF6366F1) : Colors.white.withOpacity(0.4)),
+                                  width: 2.5,
+                                ),
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
+                            ),
+                          ),
+
+                          if (_isCountingDown && !_isAuthenticating)
+                            Positioned(
+                              bottom: 14,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withOpacity(0.78),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: const Color(0xFF818CF8)),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const SizedBox(
+                                      width: 12,
+                                      height: 12,
+                                      child: CircularProgressIndicator(color: Color(0xFF818CF8), strokeWidth: 2),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Auto-capturing in $_countdownSeconds...',
+                                      style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+
+                          if (_isAuthenticating)
+                            Container(
+                              color: Colors.black.withOpacity(0.65),
+                              child: const Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const SizedBox(
-                                    width: 12,
-                                    height: 12,
-                                    child: CircularProgressIndicator(color: Color(0xFF818CF8), strokeWidth: 2),
-                                  ),
-                                  const SizedBox(width: 8),
+                                  CircularProgressIndicator(color: Color(0xFF6366F1)),
+                                  SizedBox(height: 12),
                                   Text(
-                                    'Auto-capturing in $_countdownSeconds...',
-                                    style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold),
+                                    'Verifying biometric vectors...',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                          ),
-
-                        if (_isAuthenticating)
-                          Container(
-                            color: Colors.black.withOpacity(0.65),
-                            child: const Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                CircularProgressIndicator(color: Color(0xFF6366F1)),
-                                SizedBox(height: 12),
-                                Text(
-                                  'Verifying biometric vectors...',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
+                    const SizedBox(height: 14),
+                  ],
 
                   // Error message banner if any
                   if (_errorMessage != null)
@@ -800,30 +813,75 @@ class _FaceLoginScreenState extends State<FaceLoginScreen> {
                     ),
 
                   // Action Buttons
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton.icon(
-                      onPressed: (_isCameraReady && !_isAuthenticating) ? _handleFaceLogin : null,
-                      icon: _isAuthenticating
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                            )
-                          : const Icon(Icons.face_retouching_natural_rounded, size: 20),
-                      label: Text(
-                        _isAuthenticating ? 'Verifying Face Biometrics...' : 'Scan Face to Log In',
-                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF6366F1),
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        elevation: 4,
+                  if (_showFaceScanner) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 48,
+                            child: OutlinedButton.icon(
+                              onPressed: _isAuthenticating ? null : _stopFaceScan,
+                              icon: const Icon(Icons.close_rounded, size: 18),
+                              label: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w600)),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: isDark ? Colors.white70 : const Color(0xFF475569),
+                                side: BorderSide(color: isDark ? Colors.white24 : const Color(0xFFCBD5E1)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          flex: 2,
+                          child: SizedBox(
+                            height: 48,
+                            child: ElevatedButton.icon(
+                              onPressed: (_isCameraReady && !_isAuthenticating) ? _handleFaceLogin : null,
+                              icon: _isAuthenticating
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                    )
+                                  : const Icon(Icons.face_retouching_natural_rounded, size: 20),
+                              label: Text(
+                                _isAuthenticating
+                                    ? 'Verifying...'
+                                    : (_isInitializingCamera ? 'Starting...' : 'Capture & Log In'),
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF6366F1),
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                elevation: 4,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ] else ...[
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton.icon(
+                        onPressed: _startFaceScan,
+                        icon: const Icon(Icons.face_retouching_natural_rounded, size: 20),
+                        label: const Text(
+                          'Scan Face to Log In',
+                          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF6366F1),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          elevation: 4,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                   const SizedBox(height: 12),
 
                   // Password login fallback
