@@ -47,6 +47,7 @@ class ApiConfig {
   static String get employeeHasPasswordUrl => '$baseUrl/api/v1/employee/has-password';
   static String get employeePayrollUrl => '$baseUrl/api/v1/employee/payroll';
   static String get employeePayslipsUrl => '$baseUrl/api/v1/employee/payslips';
+  static String employeePayslipDetailUrl(int id) => '$baseUrl/api/v1/employee/payslips/$id';
   static String get employeeLeaveBalancesUrl => '$baseUrl/api/v1/employee/leave/balances';
   static String get employeeLeaveRequestsUrl => '$baseUrl/api/v1/employee/leave/requests';
   static String get employeeLeaveApplyUrl => '$baseUrl/api/v1/employee/leave/apply';

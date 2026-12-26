@@ -1449,6 +1449,7 @@ class _EmployeeMobileHomeScreenState extends State<EmployeeMobileHomeScreen> {
     final punchHours = p['total_punch_hours'] ?? 0.0;
     final otHours = p['overtime_hours'] ?? 0.0;
     final daysCount = p['active_days_count'] ?? 0;
+    final presentDays = p['present_days'];
     final comp = _compensationData ?? {};
     final structure = comp['structure'] as Map<String, dynamic>? ?? {};
     final employeeInfo = comp['employee'] as Map<String, dynamic>? ?? {};
@@ -1516,7 +1517,12 @@ class _EmployeeMobileHomeScreenState extends State<EmployeeMobileHomeScreen> {
                       const SizedBox(height: 8),
                       Text('$currency$net', style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900)),
                       const SizedBox(height: 4),
-                      Text('Gross Earnings: $currency$gross • $daysCount active shift days', style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 12)),
+                      Text(
+                        presentDays != null
+                            ? 'Gross Earnings: $currency$gross • $presentDays payable days ($daysCount logged)'
+                            : 'Gross Earnings: $currency$gross • $daysCount active shift days',
+                        style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 12),
+                      ),
                     ],
                   ),
                 ),
@@ -1623,7 +1629,7 @@ class _EmployeeMobileHomeScreenState extends State<EmployeeMobileHomeScreen> {
                     final year = slip['period_year'];
                     final sGross = slip['gross_earnings'] ?? 0.0;
                     final sNet = slip['net_salary'] ?? 0.0;
-                    final sDays = slip['total_working_days'] ?? slip['present_days'] ?? 0;
+                    final sDays = slip['present_days'] ?? slip['working_days'] ?? slip['total_working_days'] ?? 0;
 
                     return Card(
                       color: isDark ? const Color(0xFF161B22) : Colors.white,
@@ -1634,6 +1640,11 @@ class _EmployeeMobileHomeScreenState extends State<EmployeeMobileHomeScreen> {
                         side: BorderSide(color: isDark ? const Color(0xFF30363D) : const Color(0xFFE2E8F0)),
                       ),
                       child: ListTile(
+                        onTap: () => _openPayslipDetailModal(
+                          Map<String, dynamic>.from(slip as Map),
+                          currency.toString(),
+                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         leading: Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
@@ -1643,13 +1654,20 @@ class _EmployeeMobileHomeScreenState extends State<EmployeeMobileHomeScreen> {
                           child: const Icon(Icons.receipt_long_rounded, color: Color(0xFF818CF8), size: 20),
                         ),
                         title: Text('$monthName $year', style: TextStyle(color: isDark ? Colors.white : const Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 13)),
-                        subtitle: Text('$sDays days • Gross: $currency$sGross', style: TextStyle(color: isDark ? Colors.white.withOpacity(0.5) : const Color(0xFF64748B), fontSize: 11)),
-                        trailing: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.end,
+                        subtitle: Text('$sDays payable days • Gross: $currency$sGross', style: TextStyle(color: isDark ? Colors.white.withOpacity(0.5) : const Color(0xFF64748B), fontSize: 11)),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text('$currency$sNet', style: const TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.bold, fontSize: 14)),
-                            Text('Net Salary', style: TextStyle(color: isDark ? Colors.white.withOpacity(0.4) : const Color(0xFF64748B), fontSize: 10)),
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text('$currency$sNet', style: const TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.bold, fontSize: 14)),
+                                Text('Tap to view', style: TextStyle(color: isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5), fontSize: 10, fontWeight: FontWeight.w600)),
+                              ],
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(Icons.chevron_right_rounded, color: isDark ? Colors.white38 : const Color(0xFF94A3B8), size: 20),
                           ],
                         ),
                       ),
@@ -1689,6 +1707,267 @@ class _EmployeeMobileHomeScreenState extends State<EmployeeMobileHomeScreen> {
     final m = int.tryParse(month.toString()) ?? 1;
     if (m >= 1 && m <= 12) return months[m - 1];
     return 'Month';
+  }
+
+  Future<void> _openPayslipDetailModal(Map<String, dynamic> slipSummary, String defaultCurrency) async {
+    final token = context.read<AuthProvider>().currentUser?.token;
+    final rawId = slipSummary['id'];
+    final slipId = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
+
+    Future<Map<String, dynamic>> detailFuture = (token != null && slipId != null)
+        ? ApiService.fetchEmployeePayslipDetail(token: token, payslipId: slipId)
+            .catchError((_) => slipSummary)
+        : Future.value(slipSummary);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final bg = isDark ? const Color(0xFF161B22) : Colors.white;
+        final subtleBg = isDark ? const Color(0xFF0D1117) : const Color(0xFFF8FAFC);
+        final border = isDark ? const Color(0xFF30363D) : const Color(0xFFE2E8F0);
+        final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
+        final textSecondary = isDark ? Colors.white70 : const Color(0xFF475569);
+
+        return DraggableScrollableSheet(
+          initialChildSize: 0.86,
+          minChildSize: 0.5,
+          maxChildSize: 0.95,
+          builder: (_, scrollCtrl) => Container(
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: FutureBuilder<Map<String, dynamic>>(
+              future: detailFuture,
+              builder: (context, snapshot) {
+                final data = (snapshot.hasData && snapshot.data!.isNotEmpty)
+                    ? snapshot.data!
+                    : slipSummary;
+                final isLoading = snapshot.connectionState == ConnectionState.waiting;
+                final cur = (data['currency_symbol'] ?? defaultCurrency).toString();
+                final monthName = _getMonthName(data['period_month']);
+                final year = data['period_year'] ?? '';
+                final periodLabel = (data['period_label'] ?? '$monthName $year').toString();
+                final companyName = (data['company_name'] ?? context.read<AuthProvider>().tenantName).toString();
+                final batchNo = (data['batch_number'] ?? '').toString();
+                final payStatus = (data['payment_status'] ?? 'PENDING').toString().toUpperCase();
+                final isPaid = payStatus == 'PAID';
+
+                double numVal(String key) => (data[key] is num) ? (data[key] as num).toDouble() : (double.tryParse('${data[key] ?? 0}') ?? 0.0);
+
+                final earnings = <MapEntry<String, double>>[
+                  if (numVal('basic_earned') > 0) MapEntry('Basic Salary', numVal('basic_earned')),
+                  if (numVal('da_earned') > 0) MapEntry('Dearness Allowance (DA)', numVal('da_earned')),
+                  if (numVal('hra_earned') > 0) MapEntry('House Rent Allowance (HRA)', numVal('hra_earned')),
+                  if (numVal('conveyance_earned') > 0) MapEntry('Conveyance Allowance', numVal('conveyance_earned')),
+                  if (numVal('medical_earned') > 0) MapEntry('Medical Allowance', numVal('medical_earned')),
+                  if (numVal('special_allowance_earned') > 0) MapEntry('Special Allowance', numVal('special_allowance_earned')),
+                  if (numVal('other_earnings') > 0) MapEntry('Other Allowances', numVal('other_earnings')),
+                  if (numVal('ot_earnings') > 0) MapEntry('Overtime Pay', numVal('ot_earnings')),
+                  if (numVal('incentives_bonus') > 0) MapEntry('Incentives / Bonus', numVal('incentives_bonus')),
+                ];
+
+                final deductions = <MapEntry<String, double>>[
+                  if (numVal('epf_employee') > 0) MapEntry('Provident Fund (EPF)', numVal('epf_employee')),
+                  if (numVal('esic_employee') > 0) MapEntry('ESIC Contribution', numVal('esic_employee')),
+                  if (numVal('professional_tax') > 0) MapEntry('Professional Tax (PT)', numVal('professional_tax')),
+                  if (numVal('tds_deduction') > 0) MapEntry('Income Tax (TDS)', numVal('tds_deduction')),
+                  if (numVal('advance_loan_deduction') > 0) MapEntry('Loan / Advance Recovery', numVal('advance_loan_deduction')),
+                  if (numVal('other_deductions') > 0) MapEntry('Other Deductions', numVal('other_deductions')),
+                ];
+
+                return Column(
+                  children: [
+                    const SizedBox(height: 10),
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 12, 10),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(companyName, style: TextStyle(color: textSecondary, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                                const SizedBox(height: 2),
+                                Text('Salary Slip • $periodLabel', style: TextStyle(color: textPrimary, fontSize: 17, fontWeight: FontWeight.w800)),
+                                if (batchNo.isNotEmpty)
+                                  Text('Batch: $batchNo', style: TextStyle(color: textSecondary, fontSize: 11)),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: (isPaid ? const Color(0xFF10B981) : const Color(0xFFF59E0B)).withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: (isPaid ? const Color(0xFF10B981) : const Color(0xFFF59E0B)).withOpacity(0.4)),
+                            ),
+                            child: Text(
+                              payStatus,
+                              style: TextStyle(
+                                color: isPaid ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            icon: Icon(Icons.close_rounded, color: textSecondary),
+                            onPressed: () => Navigator.of(ctx).pop(),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (isLoading) const LinearProgressIndicator(minHeight: 2, color: Color(0xFF6366F1)),
+                    Divider(height: 1, color: border),
+                    Expanded(
+                      child: ListView(
+                        controller: scrollCtrl,
+                        padding: const EdgeInsets.all(18),
+                        children: [
+                          // Net Payable Highlight
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)]),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('NET SALARY PAYABLE', style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
+                                const SizedBox(height: 6),
+                                Text('$cur${numVal('net_salary').toStringAsFixed(2)}', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
+                                if ((data['net_in_words'] ?? '').toString().isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(data['net_in_words'].toString(), style: TextStyle(color: Colors.white.withOpacity(0.88), fontSize: 11.5, fontStyle: FontStyle.italic)),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+
+                          // Employee & Attendance Summary
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: subtleBg,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: border),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Employee & Attendance Summary', style: TextStyle(color: textPrimary, fontSize: 13, fontWeight: FontWeight.w700)),
+                                const SizedBox(height: 8),
+                                _buildCompRow('Employee', '${data['student_name'] ?? ''} (${data['roll_number'] ?? ''})', isDark: isDark),
+                                if ((data['department'] ?? '').toString().isNotEmpty || (data['designation'] ?? '').toString().isNotEmpty)
+                                  _buildCompRow('Role / Dept', '${data['designation'] ?? ''} • ${data['department'] ?? ''}', isDark: isDark),
+                                _buildCompRow('Working / Calendar Days', '${data['working_days'] ?? 26} / ${data['calendar_days'] ?? 30}', isDark: isDark),
+                                _buildCompRow('Present Days', '${data['present_days'] ?? 0}', isDark: isDark),
+                                if (numVal('paid_leave_days') > 0)
+                                  _buildCompRow('Paid Leave Days', '${data['paid_leave_days']}', isDark: isDark),
+                                if (numVal('unpaid_leave_days') > 0)
+                                  _buildCompRow('Unpaid Leave Days', '${data['unpaid_leave_days']}', isDark: isDark),
+                                _buildCompRow('Billable Hours', '${numVal('billable_hours').toStringAsFixed(2)} hrs', isDark: isDark),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+
+                          // Earnings Breakdown
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: subtleBg,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: border),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Earnings Breakdown', style: TextStyle(color: textPrimary, fontSize: 13, fontWeight: FontWeight.w700)),
+                                const SizedBox(height: 8),
+                                if (earnings.isEmpty)
+                                  _buildCompRow('Earnings', '$cur${numVal('gross_earnings').toStringAsFixed(2)}', isDark: isDark)
+                                else
+                                  ...earnings.map((e) => _buildCompRow(e.key, '$cur${e.value.toStringAsFixed(2)}', isDark: isDark)),
+                                Divider(color: border, height: 18),
+                                _buildCompRow('Gross Earnings', '$cur${numVal('gross_earnings').toStringAsFixed(2)}', isDark: isDark),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+
+                          // Deductions Breakdown
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: subtleBg,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: border),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Deductions Breakdown', style: TextStyle(color: textPrimary, fontSize: 13, fontWeight: FontWeight.w700)),
+                                const SizedBox(height: 8),
+                                if (deductions.isEmpty)
+                                  Text('No statutory or manual deductions.', style: TextStyle(color: textSecondary, fontSize: 12))
+                                else
+                                  ...deductions.map((e) => _buildCompRow(e.key, '- $cur${e.value.toStringAsFixed(2)}', isDeduction: true, isDark: isDark)),
+                                Divider(color: border, height: 18),
+                                _buildCompRow('Total Deductions', '- $cur${numVal('total_deductions').toStringAsFixed(2)}', isDeduction: true, isDark: isDark),
+                              ],
+                            ),
+                          ),
+                          if ((data['payment_method'] ?? '').toString().isNotEmpty || (data['payment_ref_no'] ?? '').toString().isNotEmpty) ...[
+                            const SizedBox(height: 14),
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: subtleBg,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: border),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Disbursement Details', style: TextStyle(color: textPrimary, fontSize: 13, fontWeight: FontWeight.w700)),
+                                  const SizedBox(height: 8),
+                                  if ((data['payment_method'] ?? '').toString().isNotEmpty)
+                                    _buildCompRow('Payment Mode', data['payment_method'].toString().replaceAll('_', ' '), isDark: isDark),
+                                  if ((data['payment_ref_no'] ?? '').toString().isNotEmpty)
+                                    _buildCompRow('Reference No', data['payment_ref_no'].toString(), isDark: isDark),
+                                  if ((data['payment_date'] ?? '').toString().isNotEmpty)
+                                    _buildCompRow('Payment Date', data['payment_date'].toString(), isDark: isDark),
+                                ],
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 20),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Widget _buildMetricCard(String title, String val, IconData icon, Color color, bool isDark) {

@@ -646,58 +646,22 @@ def get_employee_payroll_summary(
     enable_ot = bool(branding.enable_overtime if branding else True)
     currency = branding.currency_symbol if branding else "₹"
 
-    # 1. Fetch attendance records in date range
+    # 1. Fetch non-deleted attendance records in date range for logged day/punch counts
     records = (
         db.query(AttendanceRecord)
         .filter(
             AttendanceRecord.tenant_id == student.tenant_id,
             AttendanceRecord.student_id == student.id,
             AttendanceRecord.timestamp.between(start_dt, end_dt),
+            AttendanceRecord.is_deleted == False,
         )
         .all()
     )
 
-    # Group records by calendar day
-    daily_minutes: Dict[date, int] = {}
-    missed_checkouts_count = 0
-
-    for r in records:
-        r_date = r.timestamp.date() if r.timestamp else now_ist.date()
-        if r.work_duration_minutes is not None:
-            daily_minutes[r_date] = daily_minutes.get(r_date, 0) + r.work_duration_minutes
-        elif r.check_in_time and not r.check_out_time and r_date < now_ist.date():
-            # Missed checkout on past date -> credit half day (4.0 hrs)
-            missed_checkouts_count += 1
-            daily_minutes[r_date] = daily_minutes.get(r_date, 0) + int(std_daily_hours * 30)
-
-    total_regular_hours = 0.0
-    total_overtime_hours = 0.0
-
-    for d, mins in daily_minutes.items():
-        hrs = mins / 60.0
-        if enable_ot and hrs > std_daily_hours:
-            total_regular_hours += std_daily_hours
-            total_overtime_hours += (hrs - std_daily_hours)
-        else:
-            total_regular_hours += hrs
-
-    # 2. Fetch approved paid leaves in date range
-    approved_leaves = (
-        db.query(LeaveRequest)
-        .join(LeaveType, LeaveRequest.leave_type_id == LeaveType.id)
-        .filter(
-            LeaveRequest.tenant_id == student.tenant_id,
-            LeaveRequest.student_id == student.id,
-            LeaveRequest.status == "APPROVED",
-            LeaveType.is_paid == True,
-            LeaveRequest.start_date <= end_dt.date(),
-            LeaveRequest.end_date >= start_dt.date(),
-        )
-        .all()
-    )
-
-    paid_leave_days = sum(float(l.total_days or 0.0) for l in approved_leaves)
-    paid_leave_hours = paid_leave_days * std_daily_hours
+    logged_dates = {
+        (r.timestamp.date() if r.timestamp else now_ist.date())
+        for r in records
+    }
 
     # 3. Compute detailed payroll via central engine (supporting Structured, Hourly & Daily Wage)
     payroll_res = calculate_employee_payroll(
@@ -709,10 +673,18 @@ def get_employee_payroll_summary(
         total_working_days=26.0,
     )
 
-    regular_earnings = float(payroll_res.get("basic_earned", (total_regular_hours + paid_leave_hours) * hourly_rate))
-    overtime_earnings = float(payroll_res.get("ot_earnings", total_overtime_hours * hourly_rate * ot_mult))
+    # Align hours, payable days, and earnings strictly with the central payroll engine
+    regular_earnings = float(payroll_res.get("basic_earned", 0.0))
+    overtime_earnings = float(payroll_res.get("ot_earnings", 0.0))
     total_gross_earnings = float(payroll_res.get("gross_earnings", regular_earnings + overtime_earnings))
     net_salary = float(payroll_res.get("net_salary", total_gross_earnings))
+    total_punch_hours = float(payroll_res.get("billable_hours", 0.0))
+    total_overtime_hours = float(payroll_res.get("regular_ot_hours", 0.0)) + float(payroll_res.get("holiday_ot_hours", 0.0))
+    total_regular_hours = max(0.0, total_punch_hours - total_overtime_hours)
+    present_days = float(payroll_res.get("present_days", 0.0))
+    paid_leave_days = float(payroll_res.get("paid_leave_days", 0.0))
+    paid_leave_hours = round(paid_leave_days * std_daily_hours, 2)
+    missed_checkouts_count = int((payroll_res.get("breakdown") or {}).get("missed_checkouts", 0))
 
     return {
         "status": "success",
@@ -725,13 +697,15 @@ def get_employee_payroll_summary(
         "standard_working_hours_per_day": std_daily_hours,
         "overtime_multiplier": ot_mult,
         "compensation_model": payroll_res.get("compensation_model", "STRUCTURED_SALARY"),
-        "active_days_count": len(daily_minutes),
-        "total_punch_hours": round(total_regular_hours + total_overtime_hours, 2),
+        "active_days_count": len(logged_dates),
+        "present_days": round(present_days, 2),
+        "working_days": float(payroll_res.get("working_days", 26.0)),
+        "total_punch_hours": round(total_punch_hours, 2),
         "regular_hours": round(total_regular_hours, 2),
         "overtime_hours": round(total_overtime_hours, 2),
         "missed_checkouts_count": missed_checkouts_count,
         "paid_leave_days": round(paid_leave_days, 1),
-        "paid_leave_hours": round(paid_leave_hours, 2),
+        "paid_leave_hours": paid_leave_hours,
         "regular_earnings": round(regular_earnings, 2),
         "overtime_earnings": round(overtime_earnings, 2),
         "gross_earnings": round(total_gross_earnings, 2),

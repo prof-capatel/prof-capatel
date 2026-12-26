@@ -366,6 +366,28 @@ class ApiService {
     }
   }
 
+  /// Fetches full itemized details for a single published Monthly Payslip
+  static Future<Map<String, dynamic>> fetchEmployeePayslipDetail({
+    required String token,
+    required int payslipId,
+  }) async {
+    final uri = Uri.parse(ApiConfig.employeePayslipDetailUrl(payslipId));
+    final response = await http.get(
+      uri,
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    if (response.statusCode == 200) {
+      final json = jsonDecode(response.body);
+      if (json is Map<String, dynamic>) {
+        return (json['data'] as Map<String, dynamic>?) ?? json;
+      }
+      return {};
+    } else {
+      final json = _tryParseJson(response.body);
+      throw Exception(json?['detail'] ?? 'Failed to load payslip details (${response.statusCode})');
+    }
+  }
+
   /// Fetches Submitted Leave Applications History
   static Future<List<dynamic>> fetchEmployeeLeaveRequests({
     required String token,

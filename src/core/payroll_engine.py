@@ -367,6 +367,7 @@ def get_effective_salary_structures(
         return [(start_date, end_date, valid_structures[0], total_period_days)]
 
     # Multiple structures (Mid-period revisions): partition [start_date, end_date] contiguously
+    # without overlapping on revision boundary dates (effective_to_date == next.effective_from_date).
     segments = []
     for idx, st in enumerate(valid_structures):
         if idx == 0:
@@ -378,10 +379,11 @@ def get_effective_salary_structures(
             seg_end = end_date
         else:
             next_st = valid_structures[idx + 1]
+            cap_end = next_st.effective_from_date - timedelta(days=1)
             if st.effective_to_date:
-                seg_end = min(end_date, st.effective_to_date)
+                seg_end = min(end_date, st.effective_to_date, cap_end)
             else:
-                seg_end = min(end_date, next_st.effective_from_date - timedelta(days=1))
+                seg_end = min(end_date, cap_end)
 
         if seg_start <= seg_end:
             seg_days = float((seg_end - seg_start).days + 1)
