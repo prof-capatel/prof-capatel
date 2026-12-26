@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiConfig {
@@ -50,6 +51,10 @@ class ApiConfig {
   static String get employeeLeaveRequestsUrl => '$baseUrl/api/v1/employee/leave/requests';
   static String get employeeLeaveApplyUrl => '$baseUrl/api/v1/employee/leave/apply';
   static String get employeeCompensationUrl => '$baseUrl/api/v1/employee/compensation';
+  static String get employeeDeviceTokenUrl => '$baseUrl/api/v1/employee/device-token';
+  static String get employeeDeviceTokenRemoveUrl => '$baseUrl/api/v1/employee/device-token/remove';
+  static String get employeeTasksUrl => '$baseUrl/api/v1/employee/tasks';
+  static String employeeTaskDetailUrl(int id) => '$baseUrl/api/v1/employee/tasks/$id';
   static String tenantResolveUrl(String identifier) => '$baseUrl/api/v1/tenants/resolve/$identifier';
   static String employeeLeaveCancelUrl(int id) => '$baseUrl/api/v1/employee/leave/requests/$id/cancel';
 

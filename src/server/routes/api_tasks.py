@@ -13,7 +13,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 
 from src.database.models import Tenant, User
 from src.database.session import get_db
-from src.server.rbac_middleware import check_tenant_operational_access, require_roles
+from src.server.rbac_middleware import check_tenant_operational_access, check_tenant_task_access, require_roles
 from src.server.tenant_middleware import get_current_tenant
 from src.services.task_service import TaskService
 
@@ -25,6 +25,7 @@ def _require_corporate_admin(
     current_tenant: Tenant = Depends(get_current_tenant),
 ):
     check_tenant_operational_access(current_tenant)
+    check_tenant_task_access(current_tenant)
     TaskService.ensure_corporate_tenant(current_tenant)
     return current_user, current_tenant
 
@@ -366,6 +367,26 @@ def reassign_task(
         "status": "success",
         "message": f"Task reassigned to {task['assigned_to_name']}.",
         "task": task,
+    }
+
+
+@router.delete("/{task_id}")
+def delete_task(
+    task_id: int,
+    ctx=Depends(_require_corporate_admin),
+    db: Session = Depends(get_db),
+):
+    current_user, current_tenant = ctx
+    svc = TaskService(db)
+    deleted = svc.delete_task(
+        tenant_id=current_tenant.id,
+        admin_user_id=current_user.id,
+        task_id=task_id,
+    )
+    return {
+        "status": "success",
+        "message": f"Task '{deleted['title']}' deleted.",
+        "deleted_task": deleted,
     }
 
 

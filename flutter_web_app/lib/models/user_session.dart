@@ -10,6 +10,10 @@ class UserSession {
   final String? department;
   final String? classSemester;
   final String? divisionName;
+  final String saasEdition;
+  final bool hasLeaveModule;
+  final bool hasPayrollModule;
+  final bool hasTaskManagement;
   final String token;
 
   UserSession({
@@ -24,10 +28,15 @@ class UserSession {
     this.department,
     this.classSemester,
     this.divisionName,
+    this.saasEdition = 'PRO',
+    this.hasLeaveModule = true,
+    this.hasPayrollModule = true,
+    this.hasTaskManagement = false,
     required this.token,
   });
 
   factory UserSession.fromJson(Map<String, dynamic> json, String token) {
+    final edition = (json['saas_edition'] ?? 'PRO').toString().toUpperCase();
     return UserSession(
       id: json['id'] ?? 0,
       studentId: json['student_id'],
@@ -40,6 +49,36 @@ class UserSession {
       department: json['department'],
       classSemester: json['class_semester'],
       divisionName: json['division_name'],
+      saasEdition: edition,
+      hasLeaveModule: json['has_leave_module'] ?? (edition == 'SMART' || edition == 'PRO'),
+      hasPayrollModule: json['has_payroll_module'] ?? (edition == 'PRO'),
+      hasTaskManagement: json['has_task_management'] ?? (json['has_task_module'] ?? false),
+      token: token,
+    );
+  }
+
+  UserSession copyWith({
+    String? saasEdition,
+    bool? hasLeaveModule,
+    bool? hasPayrollModule,
+    bool? hasTaskManagement,
+  }) {
+    return UserSession(
+      id: id,
+      studentId: studentId,
+      username: username,
+      name: name,
+      role: role,
+      tenantId: tenantId,
+      tenantName: tenantName,
+      rollNumber: rollNumber,
+      department: department,
+      classSemester: classSemester,
+      divisionName: divisionName,
+      saasEdition: saasEdition ?? this.saasEdition,
+      hasLeaveModule: hasLeaveModule ?? this.hasLeaveModule,
+      hasPayrollModule: hasPayrollModule ?? this.hasPayrollModule,
+      hasTaskManagement: hasTaskManagement ?? this.hasTaskManagement,
       token: token,
     );
   }
@@ -57,6 +96,10 @@ class UserSession {
       'department': department,
       'class_semester': classSemester,
       'division_name': divisionName,
+      'saas_edition': saasEdition,
+      'has_leave_module': hasLeaveModule,
+      'has_payroll_module': hasPayrollModule,
+      'has_task_management': hasTaskManagement,
       'token': token,
     };
   }

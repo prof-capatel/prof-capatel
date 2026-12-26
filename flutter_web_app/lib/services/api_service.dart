@@ -524,6 +524,111 @@ class ApiService {
     }
   }
 
+  /// Registers or refreshes the logged-in employee's FCM push token
+  static Future<void> registerDeviceToken({
+    required String token,
+    required String fcmToken,
+    String platform = 'android',
+  }) async {
+    final uri = Uri.parse(ApiConfig.employeeDeviceTokenUrl);
+    final response = await http.post(
+      uri,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'fcm_token': fcmToken,
+        'platform': platform,
+      }),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final json = _tryParseJson(response.body);
+      throw Exception(json?['detail'] ?? 'Failed to register device token (${response.statusCode})');
+    }
+  }
+
+  /// Deactivates the employee's FCM token on logout
+  static Future<void> unregisterDeviceToken({
+    required String token,
+    String? fcmToken,
+  }) async {
+    final uri = Uri.parse(ApiConfig.employeeDeviceTokenRemoveUrl);
+    await http.post(
+      uri,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({'fcm_token': fcmToken}),
+    );
+  }
+
+  /// Fetches authenticated employee profile + tenant edition capability flags
+  static Future<Map<String, dynamic>> fetchEmployeeProfile({
+    required String token,
+  }) async {
+    final uri = Uri.parse(ApiConfig.employeeProfileUrl);
+    final response = await http.get(
+      uri,
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    final json = _tryParseJson(response.body);
+    if (response.statusCode == 200 && json != null) {
+      return json;
+    } else {
+      throw Exception(json?['detail'] ?? 'Failed to load profile (${response.statusCode})');
+    }
+  }
+
+  /// Fetches tasks assigned to the logged-in employee (Pro Edition)
+  static Future<List<dynamic>> fetchEmployeeTasks({
+    required String token,
+    bool includeCompleted = true,
+  }) async {
+    final uri = Uri.parse('${ApiConfig.employeeTasksUrl}?include_completed=$includeCompleted');
+    final response = await http.get(
+      uri,
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    final json = _tryParseJson(response.body);
+    if (response.statusCode == 200 && json != null) {
+      return (json['tasks'] as List<dynamic>?) ?? [];
+    } else {
+      throw Exception(json?['detail'] ?? 'Failed to load tasks (${response.statusCode})');
+    }
+  }
+
+  /// Updates an assigned task's status, progress percentage, and optional remark
+  static Future<Map<String, dynamic>> updateEmployeeTask({
+    required String token,
+    required int taskId,
+    String? status,
+    int? progressPercent,
+    String? remark,
+  }) async {
+    final uri = Uri.parse(ApiConfig.employeeTaskDetailUrl(taskId));
+    final body = <String, dynamic>{};
+    if (status != null) body['status'] = status;
+    if (progressPercent != null) body['progress_percent'] = progressPercent;
+    if (remark != null && remark.trim().isNotEmpty) body['remark'] = remark.trim();
+
+    final response = await http.patch(
+      uri,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode(body),
+    );
+    final json = _tryParseJson(response.body);
+    if (response.statusCode == 200 && json != null) {
+      return (json['task'] as Map<String, dynamic>?) ?? json;
+    } else {
+      throw Exception(json?['detail'] ?? 'Failed to update task (${response.statusCode})');
+    }
+  }
+
   static Map<String, dynamic>? _tryParseJson(String text) {
     try {
       return jsonDecode(text) as Map<String, dynamic>;

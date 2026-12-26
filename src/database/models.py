@@ -68,6 +68,10 @@ class User(Base):
             "is_active": self.is_active,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "last_login_at": self.last_login_at.isoformat() if self.last_login_at else None,
+            "saas_edition": self.tenant.saas_edition if self.tenant else "PRO",
+            "has_leave_module": self.tenant.has_leave_module if self.tenant else True,
+            "has_payroll_module": self.tenant.has_payroll_module if self.tenant else True,
+            "has_task_management": self.tenant.has_task_module if self.tenant else False,
         }
         if self.student_profile:
             d["student_id"] = self.student_profile.id
@@ -138,6 +142,7 @@ class Tenant(Base):
     clients = relationship("Client", back_populates="tenant", cascade="all, delete-orphan")
     tasks = relationship("Task", back_populates="tenant", cascade="all, delete-orphan")
     task_activity_logs = relationship("TaskActivityLog", back_populates="tenant", cascade="all, delete-orphan")
+    device_tokens = relationship("EmployeeDeviceToken", back_populates="tenant", cascade="all, delete-orphan")
 
     @property
     def saas_edition(self) -> str:
@@ -172,8 +177,14 @@ class Tenant(Base):
 
     @property
     def has_task_module(self) -> bool:
-        """Feature flag for Client & Task Management (currently open locally; ready to gate to PRO later)."""
-        return self.tenant_type in ("corporate", "company", "enterprise")
+        """Determines if Client & Task Management is enabled (Corporate Pro edition only)."""
+        t_type = (self.tenant_type or "educational").strip().lower()
+        return t_type in ("corporate", "company", "enterprise") and self.saas_edition == "PRO"
+
+    @property
+    def has_task_management(self) -> bool:
+        """Canonical alias for Pro-gated Client & Task Management feature check."""
+        return self.has_task_module
 
     def to_dict(self):
         t_uuid = self.uuid or self.slug
@@ -196,6 +207,7 @@ class Tenant(Base):
             "has_leave_module": self.has_leave_module,
             "has_payroll_module": self.has_payroll_module,
             "has_task_module": self.has_task_module,
+            "has_task_management": self.has_task_module,
             "max_employees_limit": self.max_employees_limit,
             "max_locations_limit": self.max_locations_limit,
             "financial_year_start_month": self.financial_year_start_month or 4,
@@ -526,6 +538,7 @@ class Student(Base):
     payslips = relationship("PayrollPayslip", back_populates="student", cascade="all, delete-orphan")
     geofence_breaches = relationship("EmployeeGeofenceBreach", back_populates="student", cascade="all, delete-orphan")
     assigned_tasks = relationship("Task", back_populates="assignee", foreign_keys="[Task.assigned_to_emp_id]", cascade="all, delete-orphan")
+    device_tokens = relationship("EmployeeDeviceToken", back_populates="student", cascade="all, delete-orphan")
 
     def to_dict(self):
         photos_list = []
@@ -609,6 +622,10 @@ class Student(Base):
             "is_active": self.is_active,
             "samples_count": len(self.encodings) if self.encodings else 0,
             "photos": photos_list,
+            "saas_edition": self.tenant.saas_edition if self.tenant else "PRO",
+            "has_leave_module": self.tenant.has_leave_module if self.tenant else True,
+            "has_payroll_module": self.tenant.has_payroll_module if self.tenant else True,
+            "has_task_management": self.tenant.has_task_module if self.tenant else False,
         }
 
 
@@ -2022,6 +2039,30 @@ class TaskActivityLog(Base):
             "remark": self.remark or "",
             "timestamp": self.timestamp.strftime("%Y-%m-%d %H:%M:%S") if self.timestamp else None,
         }
+
+
+class EmployeeDeviceToken(Base):
+    """
+    Stores active mobile push notification tokens (FCM) per employee, strictly isolated by tenant_id.
+    """
+    __tablename__ = "device_tokens"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
+    student_id = Column(Integer, ForeignKey("students.id", ondelete="CASCADE"), nullable=False, index=True)
+    fcm_token = Column(String(512), nullable=False, index=True)
+    platform = Column(String(30), default="android", nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False, index=True)
+    created_at = Column(DateTime, default=get_ist_now, nullable=False)
+    updated_at = Column(DateTime, default=get_ist_now, onupdate=get_ist_now, nullable=False)
+
+    __table_args__ = (
+        Index("ix_device_token_tenant_emp_active", "tenant_id", "student_id", "is_active"),
+        Index("ix_device_token_tenant_token", "tenant_id", "fcm_token"),
+    )
+
+    tenant = relationship("Tenant", back_populates="device_tokens")
+    student = relationship("Student", back_populates="device_tokens")
 
 
 # Corporate Domain Alias: In corporate institutions, Student model represents Employee

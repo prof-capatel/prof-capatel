@@ -31,5 +31,8 @@ scratch/
 *.key
 smtp-credentials.csv
 *credentials*.csv
+**/google-services.json
+data/firebase-service-account.json
+*firebase-adminsdk*.json
 
 

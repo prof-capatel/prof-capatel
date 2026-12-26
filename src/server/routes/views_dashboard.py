@@ -1000,6 +1000,11 @@ def _require_corporate_task_page(request: Request, db: Session, fallback_tenant:
             url="/dashboard?notice=Task+Management+is+available+for+corporate+workspaces+only.",
             status_code=303,
         )
+    if not current_tenant.has_task_module:
+        return None, None, RedirectResponse(
+            url=f"/dashboard?notice=Client+%26+Task+Management+requires+the+Pro+edition.+Current+plan%3A+{current_tenant.saas_edition}.",
+            status_code=303,
+        )
     return current_tenant, current_user, None
 
 

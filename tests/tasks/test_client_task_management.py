@@ -2,6 +2,7 @@ import os
 import sys
 import unittest
 from datetime import timedelta
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
@@ -319,6 +320,125 @@ class TestClientAndTaskManagement(unittest.TestCase):
             self.assertIn("Task Management", res.text)
             self.assertIn("/clients", res.text)
             self.assertIn("/tasks/reports", res.text)
+
+    def test_push_notifications_device_tokens_delete_and_pro_gating(self):
+        # 1. Verify /api/v1/employee/me returns PRO capabilities for PRO corporate employee
+        r_me = self.client.get(
+            "/api/v1/employee/me",
+            headers={"Authorization": f"Bearer {self.emp_a_access_token}"},
+        )
+        self.assertEqual(r_me.status_code, 200)
+        self.assertTrue(r_me.json()["tenant"]["has_task_management"])
+        self.assertEqual(r_me.json()["tenant"]["saas_edition"], "PRO")
+
+        # 2. Register device tokens for Employee A and Employee B
+        r_tok_a = self.client.post(
+            "/api/v1/employee/device-token",
+            headers={"Authorization": f"Bearer {self.emp_a_access_token}"},
+            json={"fcm_token": "fcm_token_emp_a_device_12345", "platform": "android"},
+        )
+        self.assertEqual(r_tok_a.status_code, 200, r_tok_a.text)
+
+        r_tok_b = self.client.post(
+            "/api/v1/employee/device-token",
+            headers={"Authorization": f"Bearer {self.emp_b_portal_token}"},
+            json={"fcm_token": "fcm_token_emp_b_device_67890", "platform": "android"},
+        )
+        self.assertEqual(r_tok_b.status_code, 200, r_tok_b.text)
+
+        # Create Client for notifications
+        r_cl = self.client.post(
+            "/api/v1/tasks/clients",
+            headers=self.admin_a_headers,
+            json={"name": "Test Push Client", "mobile": "9898989898"},
+        )
+        self.assertEqual(r_cl.status_code, 201)
+        client_id = r_cl.json()["client"]["id"]
+
+        captured = []
+
+        def fake_worker(tokens, title, body, data):
+            captured.append({"tokens": list(tokens), "title": title, "body": body, "data": dict(data)})
+
+        with patch("src.services.push_notification_service._send_multicast_worker", side_effect=fake_worker) as _:
+            # Wait briefly after each trigger using join-friendly synchronous thread execution
+            with patch("src.services.push_notification_service.threading.Thread") as mock_thread:
+                mock_thread.side_effect = lambda target, args, daemon=True: type(
+                    "SyncThread", (), {"start": staticmethod(lambda: target(*args))}
+                )()
+
+                # A. Create -> notifies Emp A
+                r_create = self.client.post(
+                    "/api/v1/tasks",
+                    headers=self.admin_a_headers,
+                    json={
+                        "client_id": client_id,
+                        "assigned_to_emp_id": self.emp_a.id,
+                        "title": "Test Push Assign",
+                        "priority": "Urgent",
+                        "due_datetime": self.due_future,
+                    },
+                )
+                self.assertEqual(r_create.status_code, 201)
+                task_id = r_create.json()["task"]["id"]
+                self.assertEqual(len(captured), 1)
+                self.assertEqual(captured[0]["tokens"], ["fcm_token_emp_a_device_12345"])
+                self.assertEqual(captured[0]["data"]["type"], "task_assigned")
+                self.assertEqual(captured[0]["data"]["task_id"], str(task_id))
+
+                # B. Edit -> notifies Emp A
+                r_upd = self.client.put(
+                    f"/api/v1/tasks/{task_id}",
+                    headers=self.admin_a_headers,
+                    json={"priority": "High", "remark": "Escalated priority"},
+                )
+                self.assertEqual(r_upd.status_code, 200)
+                self.assertEqual(len(captured), 2)
+                self.assertEqual(captured[1]["tokens"], ["fcm_token_emp_a_device_12345"])
+                self.assertEqual(captured[1]["data"]["type"], "task_updated")
+
+                # C. Reassign -> sends 2 pushes (previous Emp A + new Emp B)
+                r_re = self.client.post(
+                    f"/api/v1/tasks/{task_id}/reassign",
+                    headers=self.admin_a_headers,
+                    json={"new_emp_id": self.emp_b.id, "remark": "Shift handoff"},
+                )
+                self.assertEqual(r_re.status_code, 200)
+                self.assertEqual(len(captured), 4)
+                self.assertEqual(captured[2]["tokens"], ["fcm_token_emp_a_device_12345"])
+                self.assertEqual(captured[2]["data"]["type"], "task_reassigned")
+                self.assertEqual(captured[3]["tokens"], ["fcm_token_emp_b_device_67890"])
+                self.assertEqual(captured[3]["data"]["type"], "task_assigned")
+
+                # D. Delete -> notifies assigned Emp B and cascades task
+                r_del = self.client.delete(
+                    f"/api/v1/tasks/{task_id}",
+                    headers=self.admin_a_headers,
+                )
+                self.assertEqual(r_del.status_code, 200, r_del.text)
+                self.assertEqual(len(captured), 5)
+                self.assertEqual(captured[4]["tokens"], ["fcm_token_emp_b_device_67890"])
+                self.assertEqual(captured[4]["data"]["type"], "task_deleted")
+                self.assertEqual(self.client.get(f"/api/v1/tasks/{task_id}", headers=self.admin_a_headers).status_code, 404)
+
+        # 3. Unregister token on logout and verify no push dispatched afterwards
+        r_unreg = self.client.post(
+            "/api/v1/employee/device-token/remove",
+            headers={"Authorization": f"Bearer {self.emp_a_access_token}"},
+            json={"fcm_token": "fcm_token_emp_a_device_12345"},
+        )
+        self.assertEqual(r_unreg.status_code, 200)
+        self.assertGreaterEqual(r_unreg.json()["deactivated_count"], 1)
+
+        # 4. Pro edition gating check: downgrade tenant B to SMART -> blocked with 403
+        t_b = self.db.query(Tenant).filter(Tenant.id == self.tenant_b.id).first()
+        t_b.subscription_plan = "SMART"
+        self.db.commit()
+        self.assertEqual(self.client.get("/api/v1/tasks", headers=self.admin_b_headers).status_code, 403)
+        self.assertEqual(
+            self.client.get("/api/v1/employee/tasks", headers={"Authorization": f"Bearer {self.emp_other_token}"}).status_code,
+            403,
+        )
 
 
 if __name__ == "__main__":

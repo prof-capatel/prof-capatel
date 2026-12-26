@@ -22,33 +22,48 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _bootstrap() async {
-    // 0. Load server host configuration
-    await ApiConfig.loadBaseUrl();
+    try {
+      // 0. Load server host configuration
+      await ApiConfig.loadBaseUrl();
 
-    final authProvider = context.read<AuthProvider>();
-    // 1. Await full SharedPreferences session & tenant restoration
-    await authProvider.ensureInitialized();
-
-    final attProvider = context.read<AttendanceProvider>();
-    final token = authProvider.currentUser?.token;
-    await attProvider.initConfig(token: token, tenantSlug: authProvider.tenantSlug);
-
-    // 2. Short splash delay for smooth visual transition
-    await Future.delayed(const Duration(milliseconds: 400));
-
-    if (!mounted) return;
-
-    if (authProvider.isAuthenticated) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const EmployeeMobileHomeScreen()),
+      final authProvider = context.read<AuthProvider>();
+      // 1. Await full SharedPreferences session & tenant restoration
+      await authProvider.ensureInitialized().timeout(
+        const Duration(seconds: 4),
+        onTimeout: () {},
       );
-    } else if (!authProvider.isSetupCompleted) {
+
+      if (!mounted) return;
+      final attProvider = context.read<AttendanceProvider>();
+      final token = authProvider.currentUser?.token;
+      try {
+        await attProvider
+            .initConfig(token: token, tenantSlug: authProvider.tenantSlug)
+            .timeout(const Duration(seconds: 4));
+      } catch (_) {}
+
+      // 2. Short splash delay for smooth visual transition
+      await Future.delayed(const Duration(milliseconds: 350));
+
+      if (!mounted) return;
+
+      if (authProvider.isAuthenticated) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const EmployeeMobileHomeScreen()),
+        );
+      } else if (!authProvider.isSetupCompleted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const TenantServerSetupScreen()),
+        );
+      } else {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const FaceLoginScreen()),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const TenantServerSetupScreen()),
-      );
-    } else {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const FaceLoginScreen()),
       );
     }
   }

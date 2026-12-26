@@ -139,6 +139,7 @@
                     <span>Leave Management</span>
                 </a>
             </li>
+            {% if current_tenant.has_task_module %}
             <li style="margin-top: 10px; border-top: 1px dashed var(--border-color); padding: 8px 14px 2px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);">
                 Task Management
             </li>
@@ -160,6 +161,7 @@
                     <span>Task Reports</span>
                 </a>
             </li>
+            {% endif %}
             {% else %}
             <li>
                 <a href="/payroll" class="nav-link {% if active_page == 'payroll' %}active{% endif %}" onclick="closeMobileMenu()">
@@ -252,6 +254,7 @@
                 </a>
             </li>
             {% endif %}
+            {% if current_tenant.has_task_module %}
             <li style="margin-top: 10px; border-top: 1px dashed var(--border-color); padding: 8px 14px 2px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);">
                 Task Management
             </li>
@@ -273,6 +276,7 @@
                     <span>Task Reports</span>
                 </a>
             </li>
+            {% endif %}
             {% else %}
             <li>
                 <a href="/nodes" class="nav-link {% if active_page == 'nodes' %}active{% endif %}" onclick="closeMobileMenu()">

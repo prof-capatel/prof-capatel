@@ -43,6 +43,7 @@ from src.database.models import (
     Client,
     Task,
     TaskActivityLog,
+    EmployeeDeviceToken,
 )
 from src.utils.auth_utils import hash_password
 

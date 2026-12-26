@@ -147,7 +147,7 @@ class AttendanceProvider with ChangeNotifier {
         _geofenceConfig = await ApiService.fetchGeofenceConfig(tenantSlug: tenantSlug);
       }
       notifyListeners();
-      await updateLocation();
+      unawaited(updateLocation());
     } catch (e) {
       debugPrint('Error fetching geofence config: $e');
     }

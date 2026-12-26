@@ -34,6 +34,10 @@ from src.server.tenant_middleware import resolve_tenant
 from src.server.routes.api_leave import get_or_create_leave_balance
 from src.core.payroll_engine import number_to_words_inr, calculate_employee_payroll
 from src.services.attendance_service import AttendanceService
+from src.services.push_notification_service import (
+    register_employee_device_token,
+    unregister_employee_device_token,
+)
 from src.services.task_service import TaskService
 from src.utils.auth_utils import hash_password, verify_password
 from src.utils.timezone import get_ist_now
@@ -397,7 +401,65 @@ def get_employee_profile(
             "primary_accent_color": branding.primary_accent_color if branding else "#c2410c",
             "logo_url": f"/data/branding/{branding.logo_filename}" if (branding and branding.logo_filename) else None,
             "currency_symbol": branding.currency_symbol if branding else "₹",
+            "saas_edition": tenant.saas_edition if tenant else "PRO",
+            "has_leave_module": tenant.has_leave_module if tenant else True,
+            "has_payroll_module": tenant.has_payroll_module if tenant else True,
+            "has_task_management": tenant.has_task_management if tenant else False,
         },
+    }
+
+
+class DeviceTokenPayload(BaseModel):
+    fcm_token: str = Field(..., min_length=10, max_length=512)
+    platform: str = "android"
+
+
+class DeviceTokenRemovePayload(BaseModel):
+    fcm_token: Optional[str] = None
+
+
+@router.post("/device-token")
+def register_mobile_device_token(
+    payload: DeviceTokenPayload,
+    student: Student = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    """Stores or refreshes an employee's Android/iOS FCM push token (tenant-isolated)."""
+    try:
+        row = register_employee_device_token(
+            db=db,
+            tenant_id=student.tenant_id,
+            student_id=student.id,
+            fcm_token=payload.fcm_token,
+            platform=payload.platform,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {
+        "status": "success",
+        "message": "Device token registered.",
+        "token_id": row.id,
+    }
+
+
+@router.delete("/device-token")
+@router.post("/device-token/remove")
+def remove_mobile_device_token(
+    payload: Optional[DeviceTokenRemovePayload] = None,
+    student: Student = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    """Deactivates an employee's FCM push token upon sign-out."""
+    count = unregister_employee_device_token(
+        db=db,
+        tenant_id=student.tenant_id,
+        student_id=student.id,
+        fcm_token=payload.fcm_token if payload else None,
+    )
+    return {
+        "status": "success",
+        "message": "Device token unregistered.",
+        "deactivated_count": count,
     }
 
 

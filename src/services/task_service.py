@@ -20,6 +20,7 @@ from src.database.models import (
     Tenant,
     User,
 )
+from src.services.push_notification_service import dispatch_task_notification
 from src.utils.timezone import get_ist_now
 
 logger = logging.getLogger("task_service")
@@ -91,6 +92,11 @@ class TaskService:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Client & Task Management is available for corporate/company workspaces only.",
+            )
+        if getattr(tenant, "saas_edition", "PRO") != "PRO":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Client & Task Management is not included in the {tenant.saas_edition} edition. Upgrade to Pro to access this module.",
             )
 
     # =========================================================================
@@ -427,7 +433,18 @@ class TaskService:
         )
         self.db.commit()
         self.db.refresh(task)
-        return self.get_task_detail(tenant_id, task.id)
+        detail = self.get_task_detail(tenant_id, task.id)
+        dispatch_task_notification(
+            self.db,
+            tenant_id=tenant_id,
+            student_id=emp.id,
+            event_type="task_assigned",
+            task_id=task.id,
+            title="New Task Assigned",
+            body=f"{clean_title} • Client: {client.name} • Priority: {clean_priority} • Due: {due_dt.strftime('%d %b %Y, %I:%M %p')}",
+            extra_data={"client_name": client.name, "priority": clean_priority},
+        )
+        return detail
 
     def list_tasks(
         self,
@@ -570,6 +587,20 @@ class TaskService:
                 remark=remark or ("; ".join(changes) if changes else None),
             )
             self.db.commit()
+            summary_parts = list(changes)
+            if remark and remark.strip() and remark.strip() not in summary_parts:
+                summary_parts.append(remark.strip())
+            summary_text = "; ".join(summary_parts) if summary_parts else "Task details updated"
+            dispatch_task_notification(
+                self.db,
+                tenant_id=tenant_id,
+                student_id=task.assigned_to_emp_id,
+                event_type="task_updated",
+                task_id=task.id,
+                title="Task Updated",
+                body=f"{task.title}: {summary_text}",
+                extra_data={"client_name": task.client.name if task.client else "", "priority": task.priority or "Medium"},
+            )
 
         return self.get_task_detail(tenant_id, task.id)
 
@@ -598,6 +629,7 @@ class TaskService:
         if new_emp.id == task.assigned_to_emp_id:
             raise HTTPException(status_code=400, detail="Task is already assigned to this employee.")
 
+        old_emp_id = task.assigned_to_emp_id
         old_emp = task.assignee
         old_label = f"{old_emp.name} ({old_emp.roll_number})" if old_emp else f"Employee #{task.assigned_to_emp_id}"
         new_label = f"{new_emp.name} ({new_emp.roll_number})"
@@ -616,7 +648,70 @@ class TaskService:
             remark=remark,
         )
         self.db.commit()
-        return self.get_task_detail(tenant_id, task.id)
+        detail = self.get_task_detail(tenant_id, task.id)
+        client_name = detail.get("client_name") or (task.client.name if task.client else "")
+        due_str = task.due_datetime.strftime("%d %b %Y, %I:%M %p") if task.due_datetime else "N/A"
+        # 1. Notify previous employee
+        dispatch_task_notification(
+            self.db,
+            tenant_id=tenant_id,
+            student_id=old_emp_id,
+            event_type="task_reassigned",
+            task_id=task.id,
+            title="Task Reassigned",
+            body=f"Task '{task.title}' ({client_name}) has been reassigned to {new_emp.name}.",
+            extra_data={"client_name": client_name},
+        )
+        # 2. Notify new employee
+        dispatch_task_notification(
+            self.db,
+            tenant_id=tenant_id,
+            student_id=new_emp.id,
+            event_type="task_assigned",
+            task_id=task.id,
+            title="New Task Assigned",
+            body=f"{task.title} • Client: {client_name} • Priority: {task.priority} • Due: {due_str}",
+            extra_data={"client_name": client_name, "priority": task.priority or "Medium"},
+        )
+        return detail
+
+    def delete_task(
+        self,
+        tenant_id: int,
+        admin_user_id: Optional[int],
+        task_id: int,
+    ) -> Dict[str, Any]:
+        task = (
+            self.db.query(Task)
+            .options(joinedload(Task.client))
+            .filter(Task.id == task_id, Task.tenant_id == tenant_id)
+            .first()
+        )
+        if not task:
+            raise HTTPException(status_code=404, detail="Task not found in this organization.")
+
+        assigned_emp_id = task.assigned_to_emp_id
+        task_title = task.title
+        client_name = task.client.name if task.client else ""
+
+        self.db.query(TaskActivityLog).filter(
+            TaskActivityLog.task_id == task.id,
+            TaskActivityLog.tenant_id == tenant_id,
+        ).delete(synchronize_session=False)
+        self.db.delete(task)
+        self.db.commit()
+
+        dispatch_task_notification(
+            self.db,
+            tenant_id=tenant_id,
+            student_id=assigned_emp_id,
+            event_type="task_deleted",
+            task_id=task_id,
+            title="Task Removed",
+            body=f"Task '{task_title}' (Client: {client_name}) has been deleted by Admin.",
+            extra_data={"client_name": client_name},
+        )
+        return {"id": task_id, "title": task_title, "client_name": client_name}
 
     def apply_progress_and_status(
         self,

@@ -356,6 +356,7 @@
         '<button type="button" class="btn btn-secondary btn-sm" onclick="openTaskDetailModal(' + t.id + ')" title="View Details & Timeline" style="margin-right:4px;"><i class="fa-solid fa-eye"></i></button>' +
         '<button type="button" class="btn btn-secondary btn-sm" onclick="openTaskFormModal(' + t.id + ')" title="Edit Task" style="margin-right:4px;"><i class="fa-solid fa-pen"></i></button>' +
         reassignBtn +
+        '<button type="button" class="btn btn-danger btn-sm" onclick="deleteTask(' + t.id + ')" title="Delete Task"><i class="fa-solid fa-trash"></i></button>' +
         "</td>" +
         "</tr>"
       );
@@ -704,5 +705,20 @@
     var params = buildReportParams();
     params.set("export_format", format || "csv");
     window.location.href = "/api/v1/tasks/reports/export?" + params.toString();
+  };
+
+  window.deleteTask = async function (taskId) {
+    var t = _tasksCache.find(function (x) { return x.id === taskId; });
+    var label = t ? ('"' + t.title + '"') : ('#' + taskId);
+    if (!window.confirm("Delete task " + label + "? This removes the task and notifies the assigned employee.")) {
+      return;
+    }
+    try {
+      await apiJson("/api/v1/tasks/" + taskId, { method: "DELETE" });
+      showToast("Task deleted");
+      await loadTasksList();
+    } catch (err) {
+      showToast(err.message, true);
+    }
   };
 })();

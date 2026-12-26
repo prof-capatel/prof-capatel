@@ -17,7 +17,7 @@
 {% endif %}
 
 <!-- TOP SECTION: Consolidated Summary Metrics KPI Cards (Clickable Cards) -->
-<div class="stats-grid {% if is_corporate %}dashboard-4card-grid{% else %}dashboard-3card-grid{% endif %}" style="margin-bottom: 20px;">
+<div class="stats-grid {% if is_corporate and current_tenant.has_task_module %}dashboard-4card-grid{% else %}dashboard-3card-grid{% endif %}" style="margin-bottom: 20px;">
     
     <!-- CARD 1: Attendance Activity (Check-In & Check-Out) -> Routes to /logs -->
     <div class="stat-card stat-card-clickable" 
@@ -229,7 +229,7 @@
     </div>
     {% endif %}
 
-    {% if is_corporate %}
+    {% if is_corporate and current_tenant.has_task_module %}
     <!-- CARD 4: Tasks & Progress -> Routes to /tasks/reports -->
     <div class="stat-card stat-card-clickable"
          id="cardTasksSummary"

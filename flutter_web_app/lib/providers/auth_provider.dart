@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_session.dart';
 import '../services/api_service.dart';
+import '../services/notification_service.dart';
 import '../utils/error_formatter.dart';
 
 class AuthProvider with ChangeNotifier {
@@ -170,6 +171,8 @@ class AuthProvider with ChangeNotifier {
   }
 
   Future<void> switchOrganization() async {
+    final oldToken = _currentUser?.token;
+    unawaited(NotificationService.instance.unregisterTokenFromBackend(oldToken));
     _currentUser = null;
     _tenantSlug = 'default';
     _tenantName = '';
@@ -228,6 +231,7 @@ class AuthProvider with ChangeNotifier {
       );
       _currentUser = session;
       await _saveSessionToStorage(session);
+      unawaited(NotificationService.instance.syncTokenWithBackend(session.token));
       _isLoading = false;
       notifyListeners();
       return true;
@@ -282,6 +286,7 @@ class AuthProvider with ChangeNotifier {
       );
       _currentUser = session;
       await _saveSessionToStorage(session);
+      unawaited(NotificationService.instance.syncTokenWithBackend(session.token));
       _isLoading = false;
       notifyListeners();
       return true;
@@ -293,7 +298,27 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
+  /// Refreshes tenant edition flags (Basic/Smart/Pro) from /api/v1/employee/me
+  Future<void> updateTenantCapabilities({
+    required String saasEdition,
+    required bool hasLeaveModule,
+    required bool hasPayrollModule,
+    required bool hasTaskManagement,
+  }) async {
+    if (_currentUser == null) return;
+    _currentUser = _currentUser!.copyWith(
+      saasEdition: saasEdition,
+      hasLeaveModule: hasLeaveModule,
+      hasPayrollModule: hasPayrollModule,
+      hasTaskManagement: hasTaskManagement,
+    );
+    await _saveSessionToStorage(_currentUser!);
+    notifyListeners();
+  }
+
   void logout() {
+    final oldToken = _currentUser?.token;
+    unawaited(NotificationService.instance.unregisterTokenFromBackend(oldToken));
     _currentUser = null;
     _clearSessionFromStorage();
     notifyListeners();

@@ -238,3 +238,16 @@ def check_tenant_payroll_access(tenant: Tenant):
         )
 
 
+def check_tenant_task_access(tenant: Tenant):
+    """
+    Verifies that the tenant's modular SaaS edition has Client & Task Management enabled (Pro only).
+    """
+    if not tenant:
+        return
+    if getattr(tenant, "saas_edition", "PRO") != "PRO":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Client & Task Management is not included in the {tenant.saas_edition} edition. Upgrade to Pro to access this module.",
+        )
+
+
