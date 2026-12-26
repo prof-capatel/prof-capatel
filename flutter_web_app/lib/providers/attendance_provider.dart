@@ -40,6 +40,7 @@ class AttendanceProvider with ChangeNotifier {
   CheckInStatus _checkInStatus = CheckInStatus.idle;
   String? _statusDetail;
   Map<String, dynamic>? _lastCheckInResult;
+  bool _isRefreshingLocation = false;
 
   // Background Heartbeat Monitoring
   Timer? _heartbeatTimer;
@@ -71,6 +72,7 @@ class AttendanceProvider with ChangeNotifier {
   CheckInStatus get checkInStatus => _checkInStatus;
   String? get statusDetail => _statusDetail;
   Map<String, dynamic>? get lastCheckInResult => _lastCheckInResult;
+  bool get isRefreshingLocation => _isRefreshingLocation;
 
   bool get isMonitoringActive => _isMonitoringActive;
   bool get hasActiveBreach => _hasActiveBreach;
@@ -153,6 +155,62 @@ class AttendanceProvider with ChangeNotifier {
     }
   }
 
+  /// Shared coordinate evaluation against the employee's branch geofence config
+  void _evaluateCoordinates(UserCoordinates coords) {
+    _userCoordinates = coords;
+
+    final isGeofenceEnabled = _geofenceConfig?.enableSelfAttendance ?? false;
+    final officeName = _geofenceConfig?.locationName;
+
+    if (!isGeofenceEnabled) {
+      _isInsideGeofence = true;
+      _geofenceStatusMessage = officeName != null
+          ? 'Geofence disabled by admin ($officeName)'
+          : 'Geofence disabled by admin';
+      _distanceToCampus = null;
+    } else if (_geofenceConfig != null &&
+        _geofenceConfig!.geoLatitude != null &&
+        _geofenceConfig!.geoLongitude != null) {
+      final dist = LocationService.calculateDistance(
+        coords.latitude,
+        coords.longitude,
+        _geofenceConfig!.geoLatitude!,
+        _geofenceConfig!.geoLongitude!,
+      );
+      _distanceToCampus = dist;
+
+      final maxRadius = _geofenceConfig!.geoRadiusMeters;
+      final maxAccuracy = _geofenceConfig!.maxGpsAccuracyMeters;
+      final locTitle = officeName ?? 'office';
+
+      if (coords.isMocked) {
+        _isInsideGeofence = false;
+        _geofenceStatusMessage =
+            'Mock location / GPS spoofing application detected. Real hardware GPS required.';
+      } else if (coords.accuracy > maxAccuracy) {
+        _isInsideGeofence = false;
+        _geofenceStatusMessage =
+            'GPS accuracy (±${coords.accuracy.toStringAsFixed(1)}m) exceeds threshold (±${maxAccuracy.toStringAsFixed(0)}m).';
+      } else if (dist <= maxRadius) {
+        _isInsideGeofence = true;
+        _geofenceStatusMessage =
+            'Inside $locTitle perimeter (${dist.toStringAsFixed(1)}m / ${maxRadius.toStringAsFixed(0)}m)';
+      } else {
+        _isInsideGeofence = false;
+        _geofenceStatusMessage =
+            'Outside $locTitle perimeter (${dist.toStringAsFixed(1)}m away). Radius allowed: ${maxRadius.toStringAsFixed(0)}m.';
+      }
+    } else {
+      _isInsideGeofence = true;
+      _geofenceStatusMessage = officeName != null
+          ? 'Geofence coordinates pending setup for $officeName'
+          : 'Geofence coordinates pending admin setup';
+    }
+
+    _checkInStatus = CheckInStatus.idle;
+    _statusDetail = null;
+  }
+
   /// Updates current GPS coordinates and computes campus radar distance
   Future<void> updateLocation() async {
     _checkInStatus = CheckInStatus.locating;
@@ -161,66 +219,54 @@ class AttendanceProvider with ChangeNotifier {
 
     try {
       final coords = await LocationService.getCurrentLocation();
-      _userCoordinates = coords;
-
-      final isGeofenceEnabled = _geofenceConfig?.enableSelfAttendance ?? false;
-      final officeName = _geofenceConfig?.locationName;
-
-      if (!isGeofenceEnabled) {
-        // Geofencing is disabled for this location/organization:
-        // Employees can check in/out from any location without geofence perimeter boundaries!
-        _isInsideGeofence = true;
-        _geofenceStatusMessage = officeName != null
-            ? 'Geofence disabled by admin ($officeName)'
-            : 'Geofence disabled by admin';
-        _distanceToCampus = null;
-      } else if (_geofenceConfig != null &&
-          _geofenceConfig!.geoLatitude != null &&
-          _geofenceConfig!.geoLongitude != null) {
-        final dist = LocationService.calculateDistance(
-          coords.latitude,
-          coords.longitude,
-          _geofenceConfig!.geoLatitude!,
-          _geofenceConfig!.geoLongitude!,
-        );
-        _distanceToCampus = dist;
-
-        final maxRadius = _geofenceConfig!.geoRadiusMeters;
-        final maxAccuracy = _geofenceConfig!.maxGpsAccuracyMeters;
-        final locTitle = officeName ?? 'office';
-
-        if (coords.isMocked) {
-          _isInsideGeofence = false;
-          _geofenceStatusMessage =
-              'Mock location / GPS spoofing application detected. Real hardware GPS required.';
-        } else if (coords.accuracy > maxAccuracy) {
-          _isInsideGeofence = false;
-          _geofenceStatusMessage =
-              'GPS accuracy (±${coords.accuracy.toStringAsFixed(1)}m) exceeds threshold (±${maxAccuracy.toStringAsFixed(0)}m).';
-        } else if (dist <= maxRadius) {
-          _isInsideGeofence = true;
-          _geofenceStatusMessage =
-              'Inside $locTitle perimeter (${dist.toStringAsFixed(1)}m / ${maxRadius.toStringAsFixed(0)}m)';
-        } else {
-          _isInsideGeofence = false;
-          _geofenceStatusMessage =
-              'Outside $locTitle perimeter (${dist.toStringAsFixed(1)}m away). Radius allowed: ${maxRadius.toStringAsFixed(0)}m.';
-        }
-      } else {
-        _isInsideGeofence = true;
-        _geofenceStatusMessage = officeName != null
-            ? 'Geofence coordinates pending setup for $officeName'
-            : 'Geofence coordinates pending admin setup';
-      }
-
-      _checkInStatus = CheckInStatus.idle;
-      _statusDetail = null;
+      _evaluateCoordinates(coords);
       notifyListeners();
     } catch (e) {
       _checkInStatus = CheckInStatus.error;
       _statusDetail = e.toString().replaceAll('Exception:', '').trim();
       _geofenceStatusMessage = 'GPS Error: $_statusDetail';
       notifyListeners();
+    }
+  }
+
+  /// Forces a fresh high-accuracy GPS coordinate fix and returns UI snackbar feedback
+  Future<Map<String, dynamic>> refreshLocationManual() async {
+    if (_isRefreshingLocation) {
+      return {'success': false, 'message': 'Location refresh already in progress...'};
+    }
+    _isRefreshingLocation = true;
+    notifyListeners();
+
+    try {
+      final coords = await LocationService.getCurrentLocation(
+        timeout: const Duration(seconds: 12),
+      );
+      _evaluateCoordinates(coords);
+      _isRefreshingLocation = false;
+      notifyListeners();
+      return {
+        'success': true,
+        'message': 'Location updated (±${coords.accuracy.toStringAsFixed(1)}m)',
+      };
+    } on TimeoutException {
+      _isRefreshingLocation = false;
+      notifyListeners();
+      return {
+        'success': false,
+        'message': 'Weak GPS signal — please move near a window/open area',
+      };
+    } catch (e) {
+      final raw = e.toString().replaceAll('Exception:', '').trim();
+      final lower = raw.toLowerCase();
+      final isTimeout = lower.contains('timeout') || lower.contains('timed out') || lower.contains('timelimit');
+      _isRefreshingLocation = false;
+      notifyListeners();
+      return {
+        'success': false,
+        'message': isTimeout
+            ? 'Weak GPS signal — please move near a window/open area'
+            : raw,
+      };
     }
   }
 

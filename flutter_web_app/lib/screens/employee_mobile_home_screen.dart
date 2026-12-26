@@ -47,16 +47,28 @@ class _EmployeeMobileHomeScreenState extends State<EmployeeMobileHomeScreen> {
   bool _isLoadingPayslips = false;
   List<dynamic> _payslips = [];
 
+  void _updateState(VoidCallback fn) {
+    if (mounted) {
+      setState(fn);
+    }
+  }
+
   // Leaves state
   int _leavesSubTabIndex = 0; // 0 = Quotas, 1 = My Requests
   bool _isLoadingLeaves = false;
   List<dynamic> _leaveBalances = [];
   bool _isLoadingRequests = false;
   List<dynamic> _leaveRequests = [];
+  String _leaveStatusFilter = 'ALL'; // ALL, PENDING, APPROVED, REJECTED
+  String _leaveTypeFilter = 'ALL';
+  String _leaveSortBy = 'NEWEST'; // NEWEST, OLDEST, START_DATE
 
   // Tasks state (Pro Edition)
   bool _isLoadingTasks = false;
   List<dynamic> _tasks = [];
+  String _taskStatusFilter = 'ALL'; // ALL, Pending, In Progress, On Hold, Completed, OVERDUE
+  String _taskPriorityFilter = 'ALL'; // ALL, Urgent, High, Medium, Low
+  String _taskSortBy = 'DUE_SOONEST'; // DUE_SOONEST, PRIORITY_DESC, NEWEST
   StreamSubscription<TaskNotificationEvent>? _taskNotifSub;
 
   @override
@@ -1831,22 +1843,247 @@ class _EmployeeMobileHomeScreenState extends State<EmployeeMobileHomeScreen> {
     );
   }
 
+  DateTime _parseDateSafe(dynamic raw) {
+    final s = (raw ?? '').toString().trim();
+    if (s.isEmpty) return DateTime.fromMillisecondsSinceEpoch(0);
+    return DateTime.tryParse(s.replaceFirst(' ', 'T')) ?? DateTime.fromMillisecondsSinceEpoch(0);
+  }
+
+  List<dynamic> _getFilteredAndSortedLeaves() {
+    final filtered = _leaveRequests.where((item) {
+      if (item is! Map) return false;
+      final status = (item['status'] ?? 'PENDING').toString().toUpperCase();
+      if (_leaveStatusFilter != 'ALL' && status != _leaveStatusFilter) {
+        return false;
+      }
+      if (_leaveTypeFilter != 'ALL') {
+        final typeKey = (item['leave_type_code'] ?? item['leave_type_name'] ?? '').toString();
+        if (typeKey != _leaveTypeFilter) return false;
+      }
+      return true;
+    }).toList();
+
+    filtered.sort((a, b) {
+      final ma = a as Map;
+      final mb = b as Map;
+      if (_leaveSortBy == 'OLDEST') {
+        final cmp = _parseDateSafe(ma['created_at']).compareTo(_parseDateSafe(mb['created_at']));
+        return cmp != 0 ? cmp : ((ma['id'] ?? 0) as num).compareTo((mb['id'] ?? 0) as num);
+      }
+      if (_leaveSortBy == 'START_DATE') {
+        final cmp = _parseDateSafe(mb['start_date']).compareTo(_parseDateSafe(ma['start_date']));
+        return cmp != 0 ? cmp : _parseDateSafe(mb['created_at']).compareTo(_parseDateSafe(ma['created_at']));
+      }
+      final cmp = _parseDateSafe(mb['created_at']).compareTo(_parseDateSafe(ma['created_at']));
+      return cmp != 0 ? cmp : ((mb['id'] ?? 0) as num).compareTo((ma['id'] ?? 0) as num);
+    });
+    return filtered;
+  }
+
+  Widget _buildFilterChipPill({
+    required String label,
+    required bool selected,
+    required bool isDark,
+    required VoidCallback onTap,
+    Color activeColor = const Color(0xFF6366F1),
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(right: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? activeColor : (isDark ? const Color(0xFF161B22) : const Color(0xFFF1F5F9)),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: selected ? activeColor : (isDark ? const Color(0xFF30363D) : const Color(0xFFCBD5E1)),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF334155)),
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildLeaveRequestsView(bool isDark) {
     if (_isLoadingRequests) {
       return const Center(child: CircularProgressIndicator(color: Color(0xFF6366F1)));
     }
 
     if (_leaveRequests.isEmpty) {
-      return Center(
-        child: Text('No leave applications submitted yet.', style: TextStyle(color: isDark ? Colors.white.withOpacity(0.5) : const Color(0xFF64748B))),
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(24),
+        children: [
+          const SizedBox(height: 60),
+          Center(
+            child: Text('No leave applications submitted yet.', style: TextStyle(color: isDark ? Colors.white.withOpacity(0.5) : const Color(0xFF64748B))),
+          ),
+        ],
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: _leaveRequests.length,
-      itemBuilder: (ctx, idx) {
-        final req = _leaveRequests[idx];
+    // Collect distinct leave types across employee's applications
+    final Map<String, String> leaveTypesMap = {};
+    for (final item in _leaveRequests) {
+      if (item is Map) {
+        final code = (item['leave_type_code'] ?? item['leave_type_name'] ?? '').toString();
+        final name = (item['leave_type_name'] ?? code).toString();
+        if (code.isNotEmpty) {
+          leaveTypesMap[code] = code != name ? '$name ($code)' : name;
+        }
+      }
+    }
+    final activeTypeVal = leaveTypesMap.containsKey(_leaveTypeFilter) ? _leaveTypeFilter : 'ALL';
+    final hasActiveFilters = _leaveStatusFilter != 'ALL' || activeTypeVal != 'ALL' || _leaveSortBy != 'NEWEST';
+    final visibleRequests = _getFilteredAndSortedLeaves();
+
+    return Column(
+      children: [
+        // Compact Filter & Sort Toolbar
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _buildFilterChipPill(
+                      label: 'All',
+                      selected: _leaveStatusFilter == 'ALL',
+                      isDark: isDark,
+                      onTap: () => setState(() => _leaveStatusFilter = 'ALL'),
+                    ),
+                    _buildFilterChipPill(
+                      label: 'Pending',
+                      selected: _leaveStatusFilter == 'PENDING',
+                      isDark: isDark,
+                      activeColor: const Color(0xFFF59E0B),
+                      onTap: () => setState(() => _leaveStatusFilter = 'PENDING'),
+                    ),
+                    _buildFilterChipPill(
+                      label: 'Approved',
+                      selected: _leaveStatusFilter == 'APPROVED',
+                      isDark: isDark,
+                      activeColor: const Color(0xFF10B981),
+                      onTap: () => setState(() => _leaveStatusFilter = 'APPROVED'),
+                    ),
+                    _buildFilterChipPill(
+                      label: 'Rejected',
+                      selected: _leaveStatusFilter == 'REJECTED',
+                      isDark: isDark,
+                      activeColor: const Color(0xFFEF4444),
+                      onTap: () => setState(() => _leaveStatusFilter = 'REJECTED'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  if (leaveTypesMap.length > 1) ...[
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        value: activeTypeVal,
+                        isDense: true,
+                        decoration: InputDecoration(
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                          filled: true,
+                          fillColor: isDark ? const Color(0xFF161B22) : Colors.white,
+                        ),
+                        style: TextStyle(fontSize: 11.5, color: isDark ? Colors.white : const Color(0xFF0F172A)),
+                        items: [
+                          const DropdownMenuItem(value: 'ALL', child: Text('All Types', overflow: TextOverflow.ellipsis)),
+                          ...leaveTypesMap.entries.map(
+                            (e) => DropdownMenuItem(value: e.key, child: Text(e.value, overflow: TextOverflow.ellipsis)),
+                          ),
+                        ],
+                        onChanged: (val) => setState(() => _leaveTypeFilter = val ?? 'ALL'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      value: _leaveSortBy,
+                      isDense: true,
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                        filled: true,
+                        fillColor: isDark ? const Color(0xFF161B22) : Colors.white,
+                      ),
+                      style: TextStyle(fontSize: 11.5, color: isDark ? Colors.white : const Color(0xFF0F172A)),
+                      items: const [
+                        DropdownMenuItem(value: 'NEWEST', child: Text('Sort: Newest First')),
+                        DropdownMenuItem(value: 'OLDEST', child: Text('Sort: Oldest First')),
+                        DropdownMenuItem(value: 'START_DATE', child: Text('Sort: Start Date')),
+                      ],
+                      onChanged: (val) => setState(() => _leaveSortBy = val ?? 'NEWEST'),
+                    ),
+                  ),
+                  if (hasActiveFilters) ...[
+                    const SizedBox(width: 6),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        minimumSize: const Size(0, 32),
+                      ),
+                      onPressed: () => setState(() {
+                        _leaveStatusFilter = 'ALL';
+                        _leaveTypeFilter = 'ALL';
+                        _leaveSortBy = 'NEWEST';
+                      }),
+                      child: const Text('Clear', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: visibleRequests.isEmpty
+              ? ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(24),
+                  children: [
+                    const SizedBox(height: 36),
+                    Icon(Icons.filter_list_off_rounded, size: 44, color: isDark ? Colors.white24 : const Color(0xFFCBD5E1)),
+                    const SizedBox(height: 10),
+                    Text(
+                      'No leave applications match the selected filters.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: isDark ? Colors.white70 : const Color(0xFF475569), fontSize: 13.5, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 12),
+                    Center(
+                      child: OutlinedButton.icon(
+                        onPressed: () => setState(() {
+                          _leaveStatusFilter = 'ALL';
+                          _leaveTypeFilter = 'ALL';
+                          _leaveSortBy = 'NEWEST';
+                        }),
+                        icon: const Icon(Icons.clear_all_rounded, size: 16),
+                        label: const Text('Clear Filters'),
+                      ),
+                    ),
+                  ],
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 80),
+                  itemCount: visibleRequests.length,
+                  itemBuilder: (ctx, idx) {
+                    final req = visibleRequests[idx];
         final typeName = req['leave_type_name'] ?? 'Leave';
         final startDate = req['start_date'] ?? '';
         final endDate = req['end_date'] ?? '';
@@ -1922,6 +2159,9 @@ class _EmployeeMobileHomeScreenState extends State<EmployeeMobileHomeScreen> {
           ),
         );
       },
+    ),
+        ),
+      ],
     );
   }
 }
@@ -2396,48 +2636,263 @@ extension _EmployeeTasksTabExtension on _EmployeeMobileHomeScreenState {
     }
   }
 
+  int _taskPriorityRank(String priority) {
+    switch (priority.toLowerCase()) {
+      case 'urgent':
+        return 0;
+      case 'high':
+        return 1;
+      case 'medium':
+        return 2;
+      default:
+        return 3;
+    }
+  }
+
+  List<dynamic> _getFilteredAndSortedTasks() {
+    final filtered = _tasks.where((item) {
+      if (item is! Map) return false;
+      final status = (item['status'] ?? 'Pending').toString();
+      final priority = (item['priority'] ?? 'Medium').toString();
+      final isOverdue = item['is_overdue'] == true;
+
+      if (_taskStatusFilter == 'OVERDUE') {
+        if (!isOverdue) return false;
+      } else if (_taskStatusFilter != 'ALL' && status.toLowerCase() != _taskStatusFilter.toLowerCase()) {
+        return false;
+      }
+
+      if (_taskPriorityFilter != 'ALL' && priority.toLowerCase() != _taskPriorityFilter.toLowerCase()) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    filtered.sort((a, b) {
+      final ma = a as Map;
+      final mb = b as Map;
+      if (_taskSortBy == 'PRIORITY_DESC') {
+        final cmp = _taskPriorityRank((ma['priority'] ?? '').toString())
+            .compareTo(_taskPriorityRank((mb['priority'] ?? '').toString()));
+        return cmp != 0 ? cmp : _parseDateSafe(ma['due_datetime']).compareTo(_parseDateSafe(mb['due_datetime']));
+      }
+      if (_taskSortBy == 'NEWEST') {
+        final cmp = _parseDateSafe(mb['created_at']).compareTo(_parseDateSafe(ma['created_at']));
+        return cmp != 0 ? cmp : ((mb['id'] ?? 0) as num).compareTo((ma['id'] ?? 0) as num);
+      }
+      // Default: DUE_SOONEST (Pending/open tasks soonest first; missing due dates at bottom)
+      final da = _parseDateSafe(ma['due_datetime']);
+      final db = _parseDateSafe(mb['due_datetime']);
+      final cmp = da.compareTo(db);
+      return cmp != 0
+          ? cmp
+          : _taskPriorityRank((ma['priority'] ?? '').toString())
+              .compareTo(_taskPriorityRank((mb['priority'] ?? '').toString()));
+    });
+    return filtered;
+  }
+
   Widget _buildTasksTab() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return RefreshIndicator(
-      onRefresh: _loadTasks,
-      child: _isLoadingTasks && _tasks.isEmpty
-          ? const Center(child: CircularProgressIndicator())
-          : _tasks.isEmpty
-              ? ListView(
-                  padding: const EdgeInsets.all(24),
+    if (_isLoadingTasks && _tasks.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_tasks.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: _loadTasks,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(24),
+          children: [
+            const SizedBox(height: 60),
+            Icon(
+              Icons.task_alt_rounded,
+              size: 56,
+              color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'No Tasks Assigned',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : const Color(0xFF0F172A),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'When your manager assigns client tasks to you, they will appear here automatically.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: isDark ? Colors.white60 : const Color(0xFF64748B),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final hasActiveFilters =
+        _taskStatusFilter != 'ALL' || _taskPriorityFilter != 'ALL' || _taskSortBy != 'DUE_SOONEST';
+    final visibleTasks = _getFilteredAndSortedTasks();
+
+    return Column(
+      children: [
+        // Compact Filter & Sort Controls
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
                   children: [
-                    const SizedBox(height: 60),
-                    Icon(
-                      Icons.task_alt_rounded,
-                      size: 56,
-                      color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
+                    _buildFilterChipPill(
+                      label: 'All',
+                      selected: _taskStatusFilter == 'ALL',
+                      isDark: isDark,
+                      onTap: () => _updateState(() => _taskStatusFilter = 'ALL'),
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'No Tasks Assigned',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
-                      ),
+                    _buildFilterChipPill(
+                      label: 'Pending',
+                      selected: _taskStatusFilter == 'Pending',
+                      isDark: isDark,
+                      onTap: () => _updateState(() => _taskStatusFilter = 'Pending'),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'When your manager assigns client tasks to you, they will appear here automatically.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: isDark ? Colors.white60 : const Color(0xFF64748B),
-                      ),
+                    _buildFilterChipPill(
+                      label: 'In Progress',
+                      selected: _taskStatusFilter == 'In Progress',
+                      isDark: isDark,
+                      activeColor: const Color(0xFF6366F1),
+                      onTap: () => _updateState(() => _taskStatusFilter = 'In Progress'),
+                    ),
+                    _buildFilterChipPill(
+                      label: 'On Hold',
+                      selected: _taskStatusFilter == 'On Hold',
+                      isDark: isDark,
+                      activeColor: const Color(0xFFF59E0B),
+                      onTap: () => _updateState(() => _taskStatusFilter = 'On Hold'),
+                    ),
+                    _buildFilterChipPill(
+                      label: 'Completed',
+                      selected: _taskStatusFilter == 'Completed',
+                      isDark: isDark,
+                      activeColor: const Color(0xFF10B981),
+                      onTap: () => _updateState(() => _taskStatusFilter = 'Completed'),
+                    ),
+                    _buildFilterChipPill(
+                      label: 'Overdue',
+                      selected: _taskStatusFilter == 'OVERDUE',
+                      isDark: isDark,
+                      activeColor: const Color(0xFFEF4444),
+                      onTap: () => _updateState(() => _taskStatusFilter = 'OVERDUE'),
                     ),
                   ],
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: _tasks.length,
-                  itemBuilder: (ctx, idx) {
-                    final t = _tasks[idx] as Map<String, dynamic>;
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      value: _taskPriorityFilter,
+                      isDense: true,
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                        filled: true,
+                        fillColor: isDark ? const Color(0xFF161B22) : Colors.white,
+                      ),
+                      style: TextStyle(fontSize: 11.5, color: isDark ? Colors.white : const Color(0xFF0F172A)),
+                      items: const [
+                        DropdownMenuItem(value: 'ALL', child: Text('Priority: All')),
+                        DropdownMenuItem(value: 'Urgent', child: Text('Urgent')),
+                        DropdownMenuItem(value: 'High', child: Text('High')),
+                        DropdownMenuItem(value: 'Medium', child: Text('Medium')),
+                        DropdownMenuItem(value: 'Low', child: Text('Low')),
+                      ],
+                      onChanged: (val) => _updateState(() => _taskPriorityFilter = val ?? 'ALL'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      value: _taskSortBy,
+                      isDense: true,
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                        filled: true,
+                        fillColor: isDark ? const Color(0xFF161B22) : Colors.white,
+                      ),
+                      style: TextStyle(fontSize: 11.5, color: isDark ? Colors.white : const Color(0xFF0F172A)),
+                      items: const [
+                        DropdownMenuItem(value: 'DUE_SOONEST', child: Text('Due: Soonest First', overflow: TextOverflow.ellipsis)),
+                        DropdownMenuItem(value: 'PRIORITY_DESC', child: Text('Priority: High-Low', overflow: TextOverflow.ellipsis)),
+                        DropdownMenuItem(value: 'NEWEST', child: Text('Newest Assigned', overflow: TextOverflow.ellipsis)),
+                      ],
+                      onChanged: (val) => _updateState(() => _taskSortBy = val ?? 'DUE_SOONEST'),
+                    ),
+                  ),
+                  if (hasActiveFilters) ...[
+                    const SizedBox(width: 6),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        minimumSize: const Size(0, 32),
+                      ),
+                      onPressed: () => _updateState(() {
+                        _taskStatusFilter = 'ALL';
+                        _taskPriorityFilter = 'ALL';
+                        _taskSortBy = 'DUE_SOONEST';
+                      }),
+                      child: const Text('Clear', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _loadTasks,
+            child: visibleTasks.isEmpty
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(24),
+                    children: [
+                      const SizedBox(height: 36),
+                      Icon(Icons.filter_list_off_rounded, size: 44, color: isDark ? Colors.white24 : const Color(0xFFCBD5E1)),
+                      const SizedBox(height: 10),
+                      Text(
+                        'No tasks match your active filters.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: isDark ? Colors.white70 : const Color(0xFF475569), fontSize: 13.5, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 12),
+                      Center(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _updateState(() {
+                            _taskStatusFilter = 'ALL';
+                            _taskPriorityFilter = 'ALL';
+                            _taskSortBy = 'DUE_SOONEST';
+                          }),
+                          icon: const Icon(Icons.clear_all_rounded, size: 16),
+                          label: const Text('Clear Filters'),
+                        ),
+                      ),
+                    ],
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                    itemCount: visibleTasks.length,
+                    itemBuilder: (ctx, idx) {
+                      final t = visibleTasks[idx] as Map<String, dynamic>;
                     final title = (t['title'] ?? 'Untitled Task').toString();
                     final clientName = (t['client_name'] ?? t['client']?['name'] ?? '').toString();
                     final priority = (t['priority'] ?? 'Medium').toString();
@@ -2588,6 +3043,9 @@ extension _EmployeeTasksTabExtension on _EmployeeMobileHomeScreenState {
                     );
                   },
                 ),
+          ),
+        ),
+      ],
     );
   }
 

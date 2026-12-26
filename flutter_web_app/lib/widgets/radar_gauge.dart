@@ -149,6 +149,49 @@ class RadarGaugeCard extends StatelessWidget {
               ),
             ),
           ],
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5),
+                  side: BorderSide(
+                    color: (isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5)).withOpacity(0.35),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  minimumSize: const Size(0, 32),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+                onPressed: attProvider.isRefreshingLocation
+                    ? null
+                    : () async {
+                        final res = await attProvider.refreshLocationManual();
+                        if (!context.mounted) return;
+                        final ok = res['success'] == true;
+                        final msg = (res['message'] ?? '').toString();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(msg),
+                            backgroundColor: ok ? const Color(0xFF059669) : const Color(0xFFD97706),
+                            duration: const Duration(seconds: 3),
+                          ),
+                        );
+                      },
+                icon: attProvider.isRefreshingLocation
+                    ? const SizedBox(
+                        width: 13,
+                        height: 13,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.my_location_rounded, size: 15),
+                label: Text(
+                  attProvider.isRefreshingLocation ? 'Refreshing GPS...' : 'Refresh Location',
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );

@@ -1023,27 +1023,40 @@ def get_my_leave_balances(
 
 @router.get("/leave/requests")
 def get_my_leave_requests(
-    limit: int = 50,
+    limit: int = 200,
+    status_filter: Optional[str] = None,
+    leave_type_code: Optional[str] = None,
+    sort_by: str = "newest",
     student: Student = Depends(get_current_employee),
     db: Session = Depends(get_db),
 ):
-    """Returns the authenticated employee's leave applications and approval statuses."""
+    """Returns the authenticated employee's leave applications with optional filtering/sorting."""
     if not student.tenant or not student.tenant.has_leave_module:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Leave Management is not enabled for your organization's subscription edition.",
         )
 
-    requests = (
-        db.query(LeaveRequest)
-        .filter(
-            LeaveRequest.tenant_id == student.tenant_id,
-            LeaveRequest.student_id == student.id,
-        )
-        .order_by(LeaveRequest.created_at.desc())
-        .limit(limit)
-        .all()
+    query = db.query(LeaveRequest).filter(
+        LeaveRequest.tenant_id == student.tenant_id,
+        LeaveRequest.student_id == student.id,
     )
+    if status_filter and status_filter.strip().upper() not in ("", "ALL"):
+        query = query.filter(LeaveRequest.status == status_filter.strip().upper())
+    if leave_type_code and leave_type_code.strip().upper() not in ("", "ALL"):
+        query = query.join(LeaveType, LeaveRequest.leave_type_id == LeaveType.id).filter(
+            func.upper(LeaveType.code) == leave_type_code.strip().upper()
+        )
+
+    sort_key = (sort_by or "newest").strip().lower()
+    if sort_key == "oldest":
+        query = query.order_by(LeaveRequest.created_at.asc(), LeaveRequest.id.asc())
+    elif sort_key == "start_date":
+        query = query.order_by(LeaveRequest.start_date.desc(), LeaveRequest.created_at.desc())
+    else:
+        query = query.order_by(LeaveRequest.created_at.desc(), LeaveRequest.id.desc())
+
+    requests = query.limit(max(1, min(limit, 500))).all()
 
     return {
         "status": "success",

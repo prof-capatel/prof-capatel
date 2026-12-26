@@ -41,9 +41,9 @@ class LocationService {
     // 2. Acquire high-accuracy native hardware position
     try {
       final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
+        locationSettings: LocationSettings(
           accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 10),
+          timeLimit: timeout,
         ),
       );
 
@@ -53,6 +53,8 @@ class LocationService {
         accuracy: position.accuracy,
         isMocked: position.isMocked,
       );
+    } on TimeoutException {
+      rethrow;
     } catch (e) {
       throw Exception('Failed to obtain GPS coordinates: $e');
     }
