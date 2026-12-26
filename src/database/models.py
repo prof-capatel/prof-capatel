@@ -157,13 +157,13 @@ class Tenant(Base):
 
     @property
     def has_leave_module(self) -> bool:
-        """Determines if the tenant edition includes Leave Management (Smart and Pro)."""
-        return self.saas_edition in ["SMART", "PRO"]
+        """Determines if the tenant edition includes Leave Management (Basic, Smart, and Pro)."""
+        return self.saas_edition in ["BASIC", "SMART", "PRO"]
 
     @property
     def has_payroll_module(self) -> bool:
-        """Determines if the tenant edition includes Indian Statutory Payroll & CTC (Pro only)."""
-        return self.saas_edition == "PRO"
+        """Determines if the tenant edition includes Indian Statutory Payroll & CTC (Smart and Pro)."""
+        return self.saas_edition in ["SMART", "PRO"]
 
     @property
     def max_employees_limit(self):

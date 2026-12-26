@@ -42,30 +42,35 @@ class TestModularSaasEditionsAndLeaveCards(unittest.TestCase):
 
     def test_01_tenant_model_edition_properties(self):
         """Test Tenant model SaaS edition normalization and feature flags."""
-        tenant_basic = Tenant(name="Test Basic", slug="test-basic", subscription_plan="BASIC")
+        tenant_basic = Tenant(name="Test Basic", slug="test-basic", subscription_plan="BASIC", tenant_type="corporate")
         self.assertEqual(tenant_basic.saas_edition, "BASIC")
-        self.assertFalse(tenant_basic.has_leave_module)
+        self.assertTrue(tenant_basic.has_leave_module)
         self.assertFalse(tenant_basic.has_payroll_module)
+        self.assertFalse(tenant_basic.has_task_module)
 
-        tenant_free = Tenant(name="Test Free", slug="test-free", subscription_plan="FREE")
+        tenant_free = Tenant(name="Test Free", slug="test-free", subscription_plan="FREE", tenant_type="corporate")
         self.assertEqual(tenant_free.saas_edition, "BASIC")
-        self.assertFalse(tenant_free.has_leave_module)
+        self.assertTrue(tenant_free.has_leave_module)
         self.assertFalse(tenant_free.has_payroll_module)
+        self.assertFalse(tenant_free.has_task_module)
 
-        tenant_smart = Tenant(name="Test Smart", slug="test-smart", subscription_plan="SMART")
+        tenant_smart = Tenant(name="Test Smart", slug="test-smart", subscription_plan="SMART", tenant_type="corporate")
         self.assertEqual(tenant_smart.saas_edition, "SMART")
         self.assertTrue(tenant_smart.has_leave_module)
-        self.assertFalse(tenant_smart.has_payroll_module)
+        self.assertTrue(tenant_smart.has_payroll_module)
+        self.assertFalse(tenant_smart.has_task_module)
 
-        tenant_pro = Tenant(name="Test Pro", slug="test-pro", subscription_plan="PRO")
+        tenant_pro = Tenant(name="Test Pro", slug="test-pro", subscription_plan="PRO", tenant_type="corporate")
         self.assertEqual(tenant_pro.saas_edition, "PRO")
         self.assertTrue(tenant_pro.has_leave_module)
         self.assertTrue(tenant_pro.has_payroll_module)
+        self.assertTrue(tenant_pro.has_task_module)
 
-        tenant_std = Tenant(name="Test Std", slug="test-std", subscription_plan="STANDARD")
+        tenant_std = Tenant(name="Test Std", slug="test-std", subscription_plan="STANDARD", tenant_type="corporate")
         self.assertEqual(tenant_std.saas_edition, "PRO")
         self.assertTrue(tenant_std.has_leave_module)
         self.assertTrue(tenant_std.has_payroll_module)
+        self.assertTrue(tenant_std.has_task_module)
 
     def test_02_dashboard_leave_cards_rendering_for_pro_tenant(self):
         """Test dashboard renders 'Today on Leave' and 'Pending Approvals' cards for Pro/Smart tenant."""
@@ -95,35 +100,8 @@ class TestModularSaasEditionsAndLeaveCards(unittest.TestCase):
         self.assertIn("statTodayLeavesCount", res.text)
         self.assertIn("statPendingLeavesCount", res.text)
 
-    def test_03_route_protection_payroll_on_smart_edition(self):
-        """Test accessing /payroll on a SMART edition tenant redirects to dashboard with notice."""
-        with get_db_context() as db:
-            tenant = db.query(Tenant).filter(Tenant.slug == "the-retail-store").first()
-            original_plan = tenant.subscription_plan
-            tenant.subscription_plan = "SMART"
-            db.commit()
-
-            admin_user = db.query(User).filter(User.tenant_id == tenant.id).first()
-            token = create_access_token(user_id=admin_user.id, role="TENANT_ADMIN", tenant_id=tenant.id, username=admin_user.username)
-            tenant_id = str(tenant.id)
-
-        try:
-            self.client.cookies.set("access_token", token)
-            self.client.cookies.set("active_role", "TENANT_ADMIN")
-            self.client.cookies.set("active_tenant_id", tenant_id)
-
-            res = self.client.get("/payroll", follow_redirects=False)
-            self.assertEqual(res.status_code, 303)
-            self.assertIn("notice=", res.headers["location"])
-            self.assertIn("Payroll", res.headers["location"])
-        finally:
-            with get_db_context() as db:
-                t = db.query(Tenant).filter(Tenant.slug == "the-retail-store").first()
-                t.subscription_plan = original_plan
-                db.commit()
-
-    def test_04_route_protection_leave_management_on_basic_edition(self):
-        """Test accessing /leave-management on a BASIC edition tenant redirects to dashboard with notice."""
+    def test_03_route_protection_payroll_on_basic_and_allowed_on_smart(self):
+        """Test /payroll is blocked on BASIC and allowed on SMART."""
         with get_db_context() as db:
             tenant = db.query(Tenant).filter(Tenant.slug == "the-retail-store").first()
             original_plan = tenant.subscription_plan
@@ -139,10 +117,53 @@ class TestModularSaasEditionsAndLeaveCards(unittest.TestCase):
             self.client.cookies.set("active_role", "TENANT_ADMIN")
             self.client.cookies.set("active_tenant_id", tenant_id)
 
-            res = self.client.get("/leave-management", follow_redirects=False)
+            res = self.client.get("/payroll", follow_redirects=False)
             self.assertEqual(res.status_code, 303)
             self.assertIn("notice=", res.headers["location"])
-            self.assertIn("Leave", res.headers["location"])
+            self.assertIn("Payroll", res.headers["location"])
+
+            with get_db_context() as db:
+                t = db.query(Tenant).filter(Tenant.slug == "the-retail-store").first()
+                t.subscription_plan = "SMART"
+                db.commit()
+
+            res_smart = self.client.get("/payroll", follow_redirects=False)
+            self.assertEqual(res_smart.status_code, 200)
+        finally:
+            with get_db_context() as db:
+                t = db.query(Tenant).filter(Tenant.slug == "the-retail-store").first()
+                t.subscription_plan = original_plan
+                db.commit()
+
+    def test_04_route_protection_tasks_on_smart_and_leave_on_basic(self):
+        """Test Leave Management is allowed on BASIC, while Tasks is blocked on SMART."""
+        with get_db_context() as db:
+            tenant = db.query(Tenant).filter(Tenant.slug == "the-retail-store").first()
+            original_plan = tenant.subscription_plan
+            tenant.subscription_plan = "BASIC"
+            db.commit()
+
+            admin_user = db.query(User).filter(User.tenant_id == tenant.id).first()
+            token = create_access_token(user_id=admin_user.id, role="TENANT_ADMIN", tenant_id=tenant.id, username=admin_user.username)
+            tenant_id = str(tenant.id)
+
+        try:
+            self.client.cookies.set("access_token", token)
+            self.client.cookies.set("active_role", "TENANT_ADMIN")
+            self.client.cookies.set("active_tenant_id", tenant_id)
+
+            res_leave = self.client.get("/leave-management", follow_redirects=False)
+            self.assertEqual(res_leave.status_code, 200)
+
+            with get_db_context() as db:
+                t = db.query(Tenant).filter(Tenant.slug == "the-retail-store").first()
+                t.subscription_plan = "SMART"
+                db.commit()
+
+            res_tasks = self.client.get("/tasks", follow_redirects=False)
+            self.assertEqual(res_tasks.status_code, 303)
+            self.assertIn("notice=", res_tasks.headers["location"])
+            self.assertIn("Task", res_tasks.headers["location"])
         finally:
             with get_db_context() as db:
                 t = db.query(Tenant).filter(Tenant.slug == "the-retail-store").first()
@@ -150,7 +171,7 @@ class TestModularSaasEditionsAndLeaveCards(unittest.TestCase):
                 db.commit()
 
     def test_05_employee_portal_adaptive_subtabs(self):
-        """Test employee portal dynamically adapts tabs (4 for Pro, 3 for Smart, 1 for Basic)."""
+        """Test employee portal dynamically adapts tabs (4 for Pro & Smart, 3 for Basic)."""
         with get_db_context() as db:
             tenant = db.query(Tenant).filter(Tenant.slug == "the-retail-store").first()
             student = db.query(Student).filter(Student.tenant_id == tenant.id, Student.is_active == True).first()
@@ -174,7 +195,7 @@ class TestModularSaasEditionsAndLeaveCards(unittest.TestCase):
         self.assertIn("tabBtnApply", res_pro.text)
         self.assertIn("tabBtnLeaves", res_pro.text)
 
-        # 2. Smart Edition -> 3 tabs (Punches, Apply Leave, My Quotas - NO Wages)
+        # 2. Smart Edition -> 4 tabs (Punches, Wages, Apply Leave, My Quotas)
         with get_db_context() as db:
             t = db.query(Tenant).filter(Tenant.id == tenant_id).first()
             t.subscription_plan = "SMART"
@@ -183,11 +204,11 @@ class TestModularSaasEditionsAndLeaveCards(unittest.TestCase):
         res_smart = self.client.get("/employee/the-retail-store/dashboard")
         self.assertEqual(res_smart.status_code, 200)
         self.assertIn("tabBtnPunches", res_smart.text)
-        self.assertNotIn("tabBtnWages", res_smart.text)
+        self.assertIn("tabBtnWages", res_smart.text)
         self.assertIn("tabBtnApply", res_smart.text)
         self.assertIn("tabBtnLeaves", res_smart.text)
 
-        # 3. Basic Edition -> 1 tab (Punches only)
+        # 3. Basic Edition -> 3 tabs (Punches, Apply Leave, My Quotas - NO Wages)
         with get_db_context() as db:
             t = db.query(Tenant).filter(Tenant.id == tenant_id).first()
             t.subscription_plan = "BASIC"
@@ -197,8 +218,8 @@ class TestModularSaasEditionsAndLeaveCards(unittest.TestCase):
         self.assertEqual(res_basic.status_code, 200)
         self.assertIn("tabBtnPunches", res_basic.text)
         self.assertNotIn("tabBtnWages", res_basic.text)
-        self.assertNotIn("tabBtnApply", res_basic.text)
-        self.assertNotIn("tabBtnLeaves", res_basic.text)
+        self.assertIn("tabBtnApply", res_basic.text)
+        self.assertIn("tabBtnLeaves", res_basic.text)
 
         # Restore Pro
         with get_db_context() as db:
@@ -207,7 +228,7 @@ class TestModularSaasEditionsAndLeaveCards(unittest.TestCase):
             db.commit()
 
     def test_06_employee_api_feature_gating_basic(self):
-        """Test that employee API endpoints return 403 for gated modules on Basic tier."""
+        """Test employee API gating: Basic allows Leave & blocks Payroll/Tasks; Smart blocks Tasks."""
         with get_db_context() as db:
             tenant = db.query(Tenant).filter(Tenant.slug == "the-retail-store").first()
             student = db.query(Student).filter(Student.tenant_id == tenant.id, Student.is_active == True).first()
@@ -222,17 +243,22 @@ class TestModularSaasEditionsAndLeaveCards(unittest.TestCase):
         self.client.cookies.set(EMP_COOKIE_NAME, emp_token)
 
         try:
-            # Payroll should return 403
-            res_payroll = self.client.get("/api/v1/employee/payroll")
-            self.assertEqual(res_payroll.status_code, 403)
+            # Payroll and Tasks should return 403 on Basic
+            self.assertEqual(self.client.get("/api/v1/employee/payroll").status_code, 403)
+            self.assertEqual(self.client.get("/api/v1/employee/tasks").status_code, 403)
 
-            # Leave balances should return 403
-            res_leave = self.client.get("/api/v1/employee/leave/balances")
-            self.assertEqual(res_leave.status_code, 403)
+            # Leave balances and Leave requests should return 200 on Basic
+            self.assertEqual(self.client.get("/api/v1/employee/leave/balances").status_code, 200)
+            self.assertEqual(self.client.get("/api/v1/employee/leave/requests").status_code, 200)
 
-            # Leave requests should return 403
-            res_reqs = self.client.get("/api/v1/employee/leave/requests")
-            self.assertEqual(res_reqs.status_code, 403)
+            # Set to SMART -> Payroll returns 200, Tasks returns 403
+            with get_db_context() as db:
+                t = db.query(Tenant).filter(Tenant.id == tenant_id).first()
+                t.subscription_plan = "SMART"
+                db.commit()
+
+            self.assertEqual(self.client.get("/api/v1/employee/payroll").status_code, 200)
+            self.assertEqual(self.client.get("/api/v1/employee/tasks").status_code, 403)
         finally:
             with get_db_context() as db:
                 t = db.query(Tenant).filter(Tenant.id == tenant_id).first()

@@ -63,8 +63,8 @@ Alongside attendance and branch GPS rules, businesses can assign client jobs to 
 | **Client & Customer Directory** | Stores reusable client records (name, address, mobile, email) with quick search, edit, and activate/deactivate controls. | Eliminates re-typing customer contact information across field visits and service jobs. |
 | **Task Assignment, Reassignment & Activity Timeline** | Assigns tasks to active employees with priority (`Low` to `Urgent`), due date/time, `0–100%` progress tracking, reassignment with handover remarks, and overdue highlighting. | Gives managers complete visibility into who owns each deliverable, every status change, and full accountability. |
 | **Task Reports & Dashboard Overview** | Shows a clickable **Tasks & Progress** summary card right on the admin dashboard leading to open/completed/overdue totals, employee workload metrics, client task history, and CSV/Excel exports. | Spots overdue work and overloaded staff in seconds instead of chasing status updates manually. |
-| **Tabbed Financial-Year Leave Management *(Smart & Pro)*** | Organizes **Leave Applications**, **Leave Master** (FY cycle & category rules), and **Leave Carry Forward** (inline year-end rollover & employee balances) in clean tabs. | Keeps leave approvals, quotas, and annual carry-forward rollovers clear, fast, and synced with payroll. |
-| **Automated Payroll & Printable Payslips *(Pro)*** | Computes monthly salaries from attendance, overtime, and unpaid leaves using customizable earning/deduction rules (Basic, HRA, DA, EPF, ESIC, PT, TDS) and CSV/Excel bank advice exports. | Turns days of manual payroll spreadsheets into one guided review-and-disburse workflow. |
+| **Tabbed Financial-Year Leave Management *(Basic, Smart & Pro)*** | Organizes **Leave Applications**, **Leave Master** (FY cycle & category rules), and **Leave Carry Forward** (inline year-end rollover & employee balances) in clean tabs. | Keeps leave approvals, quotas, and annual carry-forward rollovers clear, fast, and synced with payroll. |
+| **Automated Payroll & Printable Payslips *(Smart & Pro)*** | Computes monthly salaries from attendance, overtime, and unpaid leaves using customizable earning/deduction rules (Basic, HRA, DA, EPF, ESIC, PT, TDS) and CSV/Excel bank advice exports. | Turns days of manual payroll spreadsheets into one guided review-and-disburse workflow. |
 | **Compliance Reports & Attendance Exports** | Filters attendance logs by employee, department, date range, or manual edits and exports logs and compliance sheets as CSV or Excel files. | Gives HR, finance, and auditors clean files ready for review in seconds. |
 
 ---
@@ -78,10 +78,9 @@ Alongside attendance and branch GPS rules, businesses can assign client jobs to 
 - **Employee Self-Service Portals:** Employees sign in via face scan or password to mark attendance, inspect punch logs, view live leave quotas, apply for or cancel pending leaves, view salary summaries/payslips, and update passwords.
 - **Clean Self-Service 7-Day Free Trial:** Prospects verify their work email with a 6-digit code and open an empty Pro Edition workspace—with zero dummy departments, designations, shifts, or fake staff.
 - **Editions & Capacity Tiers:**
-  - **Basic Edition (`₹999 / year`):** 1 office location, up to 30 active employees — core Face Attendance, Branch GPS Geofencing, Android App, and Shift tracking.
-  - **Smart Edition (`[TO BE ADDED]` — Contact for Pricing):** Up to 5 office locations, up to 200 active employees — all Basic features plus Tabbed Financial-Year Leave Management.
-  - **Pro Edition (`[TO BE ADDED]` — Contact for Pricing):** Unlimited (`NO LIMIT`) office locations and employees — all Smart features plus Automated Payroll, Bank Advice Exports, and Branded Printable Payslips.
-  - *(Note: Client & Task Management is currently available across corporate workspaces locally and is planned for **Pro** edition gating.)*
+  - **Basic Edition (`₹999 / year`):** 1 office location, up to 30 active employees — core Face Attendance, Branch GPS Geofencing, Android App, Shift tracking, and Tabbed Financial-Year Leave Management.
+  - **Smart Edition (`[TO BE ADDED]` — Contact for Pricing):** Up to 5 office locations, up to 200 active employees — all Basic features plus Automated Payroll, Bank Advice Exports, and Branded Printable Payslips.
+  - **Pro Edition (`[TO BE ADDED]` — Contact for Pricing):** Unlimited (`NO LIMIT`) office locations and employees — all Smart features plus Client & Task Management with mobile push notifications.
 - **Public Calculators & Help Resources:** Includes an ROI savings calculator, HR attendance policy template, India 2026 holiday calendar, searchable help manual, walkthrough video, and downloadable PDF user guide.
 - **Educational Campus Mode:** Supports academic years, classes, divisions, teacher classroom workspaces, bulk spreadsheet imports, and student promotions/transfers.
 
@@ -93,10 +92,10 @@ Alongside attendance and branch GPS rules, businesses can assign client jobs to 
   - Manages company branding, logos, branches with per-office GPS geofencing, shifts, departments, and designations.
   - Enrolls employees, approves mobile self-registrations, resets passwords, relieves/reinstates staff, and records manual attendance adjustments.
   - Runs continuous webcam capture, creates/edits clients, assigns or reassigns tasks, reviews chronological task activity timelines, and exports task/attendance reports (CSV & Excel).
-  - Approves/rejects leave requests, configures leave categories and year-end carry-forward rollovers *(Smart/Pro)*, and processes monthly payroll batches and bank advice sheets *(Pro)*.
+  - Approves/rejects leave requests, configures leave categories and year-end carry-forward rollovers *(Basic/Smart/Pro)*, processes monthly payroll batches and bank advice sheets *(Smart/Pro)*, and manages clients & tasks *(Pro)*.
 - **Employee:**
   - Signs in on Android or the web employee portal via face scan or password.
-  - Marks daily face attendance (with GPS verification when enabled for their branch), views punch history and work hours, checks leave quotas, submits or cancels leave requests *(Smart/Pro)*, and reviews salary summaries/payslips *(Pro)*.
+  - Marks daily face attendance (with GPS verification when enabled for their branch), views punch history and work hours, checks leave quotas, submits or cancels leave requests *(Basic/Smart/Pro)*, reviews salary summaries/payslips *(Smart/Pro)*, and updates assigned tasks *(Pro)*.
 - **Teacher *(Educational Mode only)*:**
   - Accesses assigned classes/divisions, views class attendance rosters, and records authorized attendance adjustments for students.
 - **Student *(Educational Mode only)*:**

@@ -33,7 +33,7 @@
       "name": "Does it support Indian financial-year leave rules and payroll deductions?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Smart Edition and Pro Edition include April-to-March Leave Management. Pro Edition adds Payroll & Payslips with Indian statutory deductions."
+        "text": "Yes. Basic, Smart, and Pro Editions include April-to-March Leave Management. Smart and Pro Editions add Payroll & Payslips with Indian statutory deductions, and Pro Edition adds Client & Task Management with mobile push alerts."
       }
     },
     {
@@ -210,7 +210,7 @@
     <div class="card" data-tab-panel="products" data-tab-id="leave" role="tabpanel" hidden>
       <div class="grid-2" style="align-items:center;">
         <div>
-          <h3>Leave Management (Smart &amp; Pro Editions)</h3>
+          <h3>Leave Management (Basic, Smart &amp; Pro)</h3>
           <p>Eliminate messy paper leave slips with automated leave management software built for Indian April-to-March financial years.</p>
           <ul style="padding-left:18px;color:var(--text);">
             <li>Staff check live Casual, Medical, and Earned leave quotas and apply in seconds.</li>
@@ -226,7 +226,7 @@
     <div class="card" data-tab-panel="products" data-tab-id="payroll" role="tabpanel" hidden>
       <div class="grid-2" style="align-items:center;">
         <div>
-          <h3>Payroll &amp; Payslips (Pro Edition)</h3>
+          <h3>Payroll &amp; Payslips (Smart &amp; Pro)</h3>
           <p>Finish monthly salary processing faster with attendance and leave data synced directly to payroll.</p>
           <ul style="padding-left:18px;color:var(--text);">
             <li>Configure Basic, HRA, DA, Conveyance, EPF, ESIC, PT, and TDS templates.</li>
@@ -388,12 +388,18 @@
           </tr>
           <tr>
             <td><strong>Leave Management (April FY)</strong></td>
-            <td>Not included</td>
+            <td><strong>Included</strong></td>
             <td><strong>Included</strong></td>
             <td><strong>Included</strong></td>
           </tr>
           <tr>
             <td><strong>Payroll &amp; Payslips</strong></td>
+            <td>Not included</td>
+            <td><strong>Included</strong></td>
+            <td><strong>Included</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Client &amp; Task Management (+ Mobile Push)</strong></td>
             <td>Not included</td>
             <td>Not included</td>
             <td><strong>Included</strong></td>
@@ -459,7 +465,7 @@
     <div class="card card-highlight mb-4" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;background:var(--primary-soft);">
       <div>
         <h2 style="margin-bottom:6px;font-size:1.5rem;">Try Pro Edition free for 7 days</h2>
-        <p class="mb-0">Get Face Attendance, Branch GPS Geofencing, Leave Management, and Payroll &amp; Payslips in a clean trial workspace.</p>
+        <p class="mb-0">Get Face Attendance, Branch GPS Geofencing, Leave Management, Payroll &amp; Payslips, and Client &amp; Task Management in a clean trial workspace.</p>
       </div>
       <a href="/free-trial" class="btn btn-primary btn-lg">Start free trial</a>
     </div>
@@ -508,9 +514,9 @@
           <div class="field">
             <label for="inqEdition">Edition Interest</label>
             <select id="inqEdition">
-              <option value="Smart">Smart Edition (Face Attendance + Leave Management)</option>
-              <option value="Pro" selected>Pro Edition (Full Attendance, Leave &amp; Payroll)</option>
-              <option value="Basic">Basic Edition (Face Attendance)</option>
+              <option value="Smart">Smart Edition (Attendance + Leave + Payroll)</option>
+              <option value="Pro" selected>Pro Edition (Attendance + Leave + Payroll + Tasks)</option>
+              <option value="Basic">Basic Edition (Attendance + Leave Management)</option>
             </select>
           </div>
           <div class="field">

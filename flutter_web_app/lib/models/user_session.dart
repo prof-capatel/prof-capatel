@@ -50,9 +50,9 @@ class UserSession {
       classSemester: json['class_semester'],
       divisionName: json['division_name'],
       saasEdition: edition,
-      hasLeaveModule: json['has_leave_module'] ?? (edition == 'SMART' || edition == 'PRO'),
-      hasPayrollModule: json['has_payroll_module'] ?? (edition == 'PRO'),
-      hasTaskManagement: json['has_task_management'] ?? (json['has_task_module'] ?? false),
+      hasLeaveModule: json['has_leave_module'] ?? true,
+      hasPayrollModule: json['has_payroll_module'] ?? (edition == 'SMART' || edition == 'PRO'),
+      hasTaskManagement: json['has_task_management'] ?? (json['has_task_module'] ?? (edition == 'PRO')),
       token: token,
     );
   }

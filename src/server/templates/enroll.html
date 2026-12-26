@@ -136,7 +136,7 @@
                     </select>
                 </div>
 
-                {% if current_tenant and current_tenant.saas_edition != 'BASIC' %}
+                {% if current_tenant and current_tenant.has_payroll_module %}
                 <div class="form-group">
                     <label class="form-label">Salary Structure Blueprint (Optional)</label>
                     <select id="enrollSalaryTemplateSelect" class="form-control" onchange="onEnrollTemplateChanged('webcam')">
@@ -431,7 +431,7 @@
                         </select>
                     </div>
 
-                    {% if current_tenant and current_tenant.saas_edition != 'BASIC' %}
+                    {% if current_tenant and current_tenant.has_payroll_module %}
                     <div class="form-group">
                         <label class="form-label">Salary Structure Blueprint (Optional)</label>
                         <select id="batchEnrollSalaryTemplateSelect" class="form-control" onchange="onEnrollTemplateChanged('batch')">

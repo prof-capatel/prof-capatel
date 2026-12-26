@@ -113,11 +113,15 @@ class _EmployeeMobileHomeScreenState extends State<EmployeeMobileHomeScreen> {
         year: _selectedPunchYear,
         month: _selectedPunchMonth,
       );
-      _loadPayrollData();
-      _loadCompensationData();
-      _loadPayslips();
-      _loadLeaveBalances();
-      _loadLeaveRequests();
+      if (authProvider.currentUser?.hasPayrollModule == true) {
+        _loadPayrollData();
+        _loadCompensationData();
+        _loadPayslips();
+      }
+      if (authProvider.currentUser?.hasLeaveModule ?? true) {
+        _loadLeaveBalances();
+        _loadLeaveRequests();
+      }
       if (authProvider.currentUser?.hasTaskManagement == true) {
         await _loadTasks();
       }
@@ -159,7 +163,9 @@ class _EmployeeMobileHomeScreenState extends State<EmployeeMobileHomeScreen> {
       return;
     }
 
-    setState(() => _currentTabIndex = 4);
+    final showWagesTab = context.read<AuthProvider>().currentUser?.hasPayrollModule ?? false;
+    final tasksTabIndex = 3 + (showWagesTab ? 1 : 0);
+    setState(() => _currentTabIndex = tasksTabIndex);
 
     if (event.type == 'task_deleted' || event.taskId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -972,11 +978,12 @@ class _EmployeeMobileHomeScreenState extends State<EmployeeMobileHomeScreen> {
       ),
       body: Builder(
         builder: (context) {
+          final showWagesTab = authProvider.currentUser?.hasPayrollModule ?? false;
           final showTasksTab = authProvider.currentUser?.hasTaskManagement ?? false;
           final tabChildren = <Widget>[
             _buildPresenceTab(attProvider),
             _buildTimelineTab(attProvider),
-            _buildWagesTab(),
+            if (showWagesTab) _buildWagesTab(),
             _buildLeavesTab(),
             if (showTasksTab) _buildTasksTab(),
           ];
@@ -991,11 +998,14 @@ class _EmployeeMobileHomeScreenState extends State<EmployeeMobileHomeScreen> {
       ),
       bottomNavigationBar: Builder(
         builder: (context) {
+          final showWagesTab = authProvider.currentUser?.hasPayrollModule ?? false;
           final showTasksTab = authProvider.currentUser?.hasTaskManagement ?? false;
+          final tasksTabIndex = 3 + (showWagesTab ? 1 : 0);
           final navItems = <BottomNavigationBarItem>[
             const BottomNavigationBarItem(icon: Icon(Icons.fingerprint_rounded), label: 'Presence'),
             const BottomNavigationBarItem(icon: Icon(Icons.schedule_rounded), label: 'Punches'),
-            const BottomNavigationBarItem(icon: Icon(Icons.wallet_rounded), label: 'Wages'),
+            if (showWagesTab)
+              const BottomNavigationBarItem(icon: Icon(Icons.wallet_rounded), label: 'Wages'),
             const BottomNavigationBarItem(icon: Icon(Icons.beach_access_rounded), label: 'Leaves'),
             if (showTasksTab)
               const BottomNavigationBarItem(icon: Icon(Icons.task_alt_rounded), label: 'Tasks'),
@@ -1005,7 +1015,7 @@ class _EmployeeMobileHomeScreenState extends State<EmployeeMobileHomeScreen> {
             currentIndex: safeIdx,
             onTap: (idx) {
               setState(() => _currentTabIndex = idx);
-              if (showTasksTab && idx == 4) {
+              if (showTasksTab && idx == tasksTabIndex) {
                 _loadTasks();
               }
             },
