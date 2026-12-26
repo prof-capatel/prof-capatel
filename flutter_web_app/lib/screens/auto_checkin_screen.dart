@@ -90,41 +90,52 @@ class _AutoCheckInScreenState extends State<AutoCheckInScreen> {
     final authProvider = context.watch<AuthProvider>();
     final attProvider = context.watch<AttendanceProvider>();
     final user = authProvider.currentUser;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D1117),
+      backgroundColor: isDark ? const Color(0xFF0D1117) : const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF161B22),
+        backgroundColor: isDark ? const Color(0xFF161B22) : Colors.white,
         elevation: 0,
         title: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: const Color(0xFF6366F1).withOpacity(0.2),
+                color: const Color(0xFF6366F1).withOpacity(0.15),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(Icons.satellite_alt_rounded, color: Color(0xFF6366F1), size: 18),
             ),
             const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  user != null ? 'Hello, ${user.name}' : 'Auto Check-In Portal',
-                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: Colors.white),
-                ),
-                Text(
-                  user?.rollNumber != null ? 'Roll: ${user!.rollNumber}' : 'Frictionless Presence',
-                  style: TextStyle(fontSize: 11, color: Colors.white.withOpacity(0.5)),
-                ),
-              ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    user != null ? 'Hello, ${user.name}' : 'Auto Check-In Portal',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white : const Color(0xFF0F172A),
+                    ),
+                  ),
+                  Text(
+                    user?.rollNumber != null ? 'Roll: ${user!.rollNumber}' : 'Frictionless Presence',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isDark ? Colors.white.withOpacity(0.5) : const Color(0xFF64748B),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.history_rounded, color: Colors.white),
+            icon: Icon(Icons.history_rounded, color: isDark ? Colors.white70 : const Color(0xFF475569)),
             tooltip: 'Attendance History',
             onPressed: () {
               Navigator.of(context).push(
@@ -133,7 +144,7 @@ class _AutoCheckInScreenState extends State<AutoCheckInScreen> {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.logout_rounded, color: Colors.white70),
+            icon: Icon(Icons.logout_rounded, color: isDark ? Colors.white70 : const Color(0xFF475569)),
             tooltip: 'Sign Out',
             onPressed: () {
               authProvider.logout();
@@ -294,6 +305,7 @@ class _AutoCheckInScreenState extends State<AutoCheckInScreen> {
                   // Result Feedback Card (Success / Cooldown / Error)
                   if (attProvider.checkInStatus == CheckInStatus.success)
                     _buildResultCard(
+                      isDark: isDark,
                       isSuccess: true,
                       title: 'Attendance Verified & Logged!',
                       subtitle: attProvider.statusDetail ?? 'Presence marked successfully.',
@@ -302,6 +314,7 @@ class _AutoCheckInScreenState extends State<AutoCheckInScreen> {
                     )
                   else if (attProvider.checkInStatus == CheckInStatus.cooldown)
                     _buildResultCard(
+                      isDark: isDark,
                       isSuccess: false,
                       title: 'Already Marked Recently',
                       subtitle: attProvider.statusDetail ?? 'Cooldown active.',
@@ -310,6 +323,7 @@ class _AutoCheckInScreenState extends State<AutoCheckInScreen> {
                     )
                   else if (attProvider.checkInStatus == CheckInStatus.error)
                     _buildResultCard(
+                      isDark: isDark,
                       isSuccess: false,
                       title: 'Verification Incomplete',
                       subtitle: attProvider.statusDetail ?? 'Please check campus perimeter.',
@@ -354,8 +368,10 @@ class _AutoCheckInScreenState extends State<AutoCheckInScreen> {
                           icon: const Icon(Icons.history_rounded, size: 18),
                           label: const Text('View History'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: BorderSide(color: Colors.white.withOpacity(0.2)),
+                            foregroundColor: isDark ? Colors.white : const Color(0xFF0F172A),
+                            side: BorderSide(
+                              color: isDark ? Colors.white.withOpacity(0.2) : const Color(0xFFCBD5E1),
+                            ),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
                         ),
@@ -372,6 +388,7 @@ class _AutoCheckInScreenState extends State<AutoCheckInScreen> {
   }
 
   Widget _buildResultCard({
+    required bool isDark,
     required bool isSuccess,
     required String title,
     required String subtitle,
@@ -406,7 +423,7 @@ class _AutoCheckInScreenState extends State<AutoCheckInScreen> {
                 Text(
                   subtitle,
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.8),
+                    color: isDark ? Colors.white.withOpacity(0.8) : const Color(0xFF334155),
                     fontSize: 12,
                   ),
                 ),

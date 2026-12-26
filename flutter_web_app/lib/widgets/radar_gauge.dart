@@ -18,7 +18,6 @@ class RadarGaugeCard extends StatelessWidget {
     IconData statusIcon;
 
     final isGeofenceEnabled = attProvider.geofenceConfig?.enableSelfAttendance ?? false;
-    final officeName = attProvider.geofenceConfig?.locationName;
 
     if (attProvider.userCoordinates == null) {
       statusColor = Colors.amber;
@@ -26,17 +25,15 @@ class RadarGaugeCard extends StatelessWidget {
       statusIcon = Icons.satellite_alt_rounded;
     } else if (!isGeofenceEnabled) {
       statusColor = const Color(0xFF10B981);
-      statusText = officeName != null
-          ? 'Geofence disabled by admin ($officeName)'
-          : 'Geofence disabled by admin';
+      statusText = 'Geofence Off';
       statusIcon = Icons.public_rounded;
     } else if (isInside) {
       statusColor = const Color(0xFF10B981);
-      statusText = officeName != null ? 'Inside $officeName Perimeter' : 'Inside Campus Perimeter';
+      statusText = 'Inside Perimeter';
       statusIcon = Icons.check_circle_rounded;
     } else {
       statusColor = const Color(0xFFEF4444);
-      statusText = officeName != null ? 'Outside $officeName Perimeter' : 'Outside Campus Perimeter';
+      statusText = 'Outside Perimeter';
       statusIcon = Icons.cancel_rounded;
     }
 
@@ -63,51 +60,44 @@ class RadarGaugeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.radar_rounded, color: statusColor, size: 20),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Campus Geofence Radar',
-                    style: TextStyle(
-                      color: isDark ? Colors.white : const Color(0xFF0F172A),
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14.5,
-                    ),
+              Icon(Icons.radar_rounded, color: statusColor, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Campus Geofence Radar',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14.5,
                   ),
-                ],
+                ),
               ),
               const SizedBox(width: 8),
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: statusColor.withOpacity(0.4)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(statusIcon, color: statusColor, size: 14),
-                      const SizedBox(width: 5),
-                      Flexible(
-                        child: Text(
-                          statusText,
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
-                          style: TextStyle(
-                            color: statusColor,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 11.5,
-                          ),
-                        ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: statusColor.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: statusColor.withOpacity(0.4)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(statusIcon, color: statusColor, size: 14),
+                    const SizedBox(width: 5),
+                    Text(
+                      statusText,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: statusColor,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11.5,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ],

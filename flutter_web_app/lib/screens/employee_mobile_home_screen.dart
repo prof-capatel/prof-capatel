@@ -98,9 +98,9 @@ class _EmployeeMobileHomeScreenState extends State<EmployeeMobileHomeScreen> {
         final tenantMeta = profile['tenant'] as Map<String, dynamic>?;
         if (tenantMeta != null && mounted) {
           await authProvider.updateTenantCapabilities(
-            saasEdition: (tenantMeta['saas_edition'] ?? 'PRO').toString().toUpperCase(),
+            saasEdition: (tenantMeta['saas_edition'] ?? 'BASIC').toString().toUpperCase(),
             hasLeaveModule: tenantMeta['has_leave_module'] ?? true,
-            hasPayrollModule: tenantMeta['has_payroll_module'] ?? true,
+            hasPayrollModule: tenantMeta['has_payroll_module'] ?? false,
             hasTaskManagement: tenantMeta['has_task_management'] ?? false,
           );
         }
@@ -947,25 +947,25 @@ class _EmployeeMobileHomeScreenState extends State<EmployeeMobileHomeScreen> {
           // Theme Switcher 3-Way Action (Light / Dark / System Default)
           Consumer<ThemeProvider>(
             builder: (ctx, themeProv, _) => IconButton(
-              icon: Icon(themeProv.themeIcon, color: isDark ? Colors.white70 : const Color(0xFF0F172A), size: 20),
+              icon: Icon(themeProv.themeIcon, color: isDark ? Colors.white70 : const Color(0xFF475569), size: 20),
               tooltip: 'Theme: ${themeProv.themeDisplayName}',
               onPressed: () => showThemeSelectionDialog(context),
             ),
           ),
           // Change Password action
           IconButton(
-            icon: const Icon(Icons.key_rounded, color: Color(0xFF10B981), size: 20),
+            icon: Icon(Icons.key_rounded, color: isDark ? Colors.white70 : const Color(0xFF475569), size: 20),
             tooltip: 'Change Password',
             onPressed: _showChangePasswordDialog,
           ),
           // Switch Org action
           IconButton(
-            icon: const Icon(Icons.business_rounded, color: Color(0xFF818CF8), size: 20),
+            icon: Icon(Icons.business_rounded, color: isDark ? Colors.white70 : const Color(0xFF475569), size: 20),
             tooltip: 'Switch Organization',
             onPressed: _handleSwitchOrganization,
           ),
           IconButton(
-            icon: Icon(Icons.logout_rounded, color: isDark ? Colors.white70 : const Color(0xFF64748B), size: 20),
+            icon: Icon(Icons.logout_rounded, color: isDark ? Colors.white70 : const Color(0xFF475569), size: 20),
             tooltip: 'Sign Out',
             onPressed: () {
               authProvider.logout();
@@ -1449,11 +1449,16 @@ class _EmployeeMobileHomeScreenState extends State<EmployeeMobileHomeScreen> {
     final punchHours = p['total_punch_hours'] ?? 0.0;
     final otHours = p['overtime_hours'] ?? 0.0;
     final daysCount = p['active_days_count'] ?? 0;
-    final model = p['compensation_model'] ?? 'STRUCTURED_SALARY';
-
     final comp = _compensationData ?? {};
     final structure = comp['structure'] as Map<String, dynamic>? ?? {};
     final employeeInfo = comp['employee'] as Map<String, dynamic>? ?? {};
+    final rawStructureModel = structure['compensation_model']?.toString().trim();
+    final rawPayrollModel = p['compensation_model']?.toString().trim();
+    final model = (rawStructureModel != null && rawStructureModel.isNotEmpty)
+        ? rawStructureModel
+        : ((rawPayrollModel != null && rawPayrollModel.isNotEmpty)
+            ? rawPayrollModel
+            : 'MONTHLY_FIXED');
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -1486,9 +1491,15 @@ class _EmployeeMobileHomeScreenState extends State<EmployeeMobileHomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('ESTIMATED EARNINGS (THIS MONTH)', style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
+                          Expanded(
+                            child: Text(
+                              'ESTIMATED EARNINGS (THIS MONTH)',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(

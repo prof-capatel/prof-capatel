@@ -47,15 +47,16 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
     final attendanceProvider = Provider.of<AttendanceProvider>(context);
     final user = authProvider.currentUser;
     final records = attendanceProvider.filteredRecords;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final selfCount = records.where((r) => r.isSelfAttendance).length;
     final nodeCount = records.where((r) => !r.isSelfAttendance && !r.isManualOverride).length;
     final overrideCount = records.where((r) => r.isManualOverride).length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D1117),
+      backgroundColor: isDark ? const Color(0xFF0D1117) : const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF161B22),
+        backgroundColor: isDark ? const Color(0xFF161B22) : Colors.white,
         elevation: 0,
         title: Row(
           children: [
@@ -74,10 +75,10 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Attendance History',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: isDark ? Colors.white : const Color(0xFF0F172A),
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -86,7 +87,7 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
                   Text(
                     '${user.name} (${user.rollNumber ?? user.username})',
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.55),
+                      color: isDark ? Colors.white.withOpacity(0.55) : const Color(0xFF64748B),
                       fontSize: 11,
                     ),
                   ),
@@ -97,7 +98,7 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
         actions: [
           IconButton(
             tooltip: 'Refresh',
-            icon: const Icon(Icons.refresh_rounded, color: Colors.white70),
+            icon: Icon(Icons.refresh_rounded, color: isDark ? Colors.white70 : const Color(0xFF475569)),
             onPressed: _fetchHistory,
           ),
           IconButton(
@@ -110,8 +111,8 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
             },
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert_rounded, color: Colors.white70),
-            color: const Color(0xFF21262D),
+            icon: Icon(Icons.more_vert_rounded, color: isDark ? Colors.white70 : const Color(0xFF475569)),
+            color: isDark ? const Color(0xFF21262D) : Colors.white,
             onSelected: (value) {
               if (value == 'logout') {
                 authProvider.logout();
@@ -125,11 +126,11 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
                 value: 'profile',
                 child: Row(
                   children: [
-                    const Icon(Icons.badge_outlined, color: Colors.white70, size: 18),
+                    Icon(Icons.badge_outlined, color: isDark ? Colors.white70 : const Color(0xFF475569), size: 18),
                     const SizedBox(width: 10),
                     Text(
-                      user?.department ?? 'Student',
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      user?.department ?? 'Employee',
+                      style: TextStyle(color: isDark ? Colors.white : const Color(0xFF0F172A), fontSize: 13),
                     ),
                   ],
                 ),
@@ -155,7 +156,7 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
       body: RefreshIndicator(
         onRefresh: () async => _fetchHistory(),
         color: const Color(0xFF6366F1),
-        backgroundColor: const Color(0xFF161B22),
+        backgroundColor: isDark ? const Color(0xFF161B22) : Colors.white,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -163,23 +164,23 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Summary Metrics Row
-              _buildMetricsSummary(records.length, selfCount, nodeCount, overrideCount),
+              _buildMetricsSummary(records.length, selfCount, nodeCount, overrideCount, isDark),
               const SizedBox(height: 16),
 
               // Search Bar
-              _buildSearchBar(attendanceProvider),
+              _buildSearchBar(attendanceProvider, isDark),
               const SizedBox(height: 12),
 
               // Time Range Filter Chips
-              _buildTimeRangeChips(attendanceProvider),
+              _buildTimeRangeChips(attendanceProvider, isDark),
               const SizedBox(height: 10),
 
               // Status Filter Chips
-              _buildStatusFilterChips(attendanceProvider),
+              _buildStatusFilterChips(attendanceProvider, isDark),
               const SizedBox(height: 16),
 
               // History Log List
-              _buildRecordList(attendanceProvider, records),
+              _buildRecordList(attendanceProvider, records, isDark),
             ],
           ),
         ),
@@ -201,29 +202,29 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
     );
   }
 
-  Widget _buildMetricsSummary(int total, int self, int node, int override) {
+  Widget _buildMetricsSummary(int total, int self, int node, int override, bool isDark) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final cardWidth = (constraints.maxWidth - 24) / 4;
         return Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _buildMetricTile('Total Logs', '$total', Icons.fact_check_outlined, const Color(0xFF6366F1), cardWidth),
-            _buildMetricTile('GPS Self', '$self', Icons.satellite_alt_rounded, const Color(0xFF10B981), cardWidth),
-            _buildMetricTile('Node Edge', '$node', Icons.camera_alt_outlined, const Color(0xFF38BDF8), cardWidth),
-            _buildMetricTile('Override', '$override', Icons.shield_outlined, const Color(0xFFF59E0B), cardWidth),
+            _buildMetricTile('Total Logs', '$total', Icons.fact_check_outlined, const Color(0xFF6366F1), cardWidth, isDark),
+            _buildMetricTile('GPS Self', '$self', Icons.satellite_alt_rounded, const Color(0xFF10B981), cardWidth, isDark),
+            _buildMetricTile('Node Edge', '$node', Icons.camera_alt_outlined, const Color(0xFF38BDF8), cardWidth, isDark),
+            _buildMetricTile('Override', '$override', Icons.shield_outlined, const Color(0xFFF59E0B), cardWidth, isDark),
           ],
         );
       },
     );
   }
 
-  Widget _buildMetricTile(String title, String count, IconData icon, Color color, double width) {
+  Widget _buildMetricTile(String title, String count, IconData icon, Color color, double width, bool isDark) {
     return Container(
       width: width > 70 ? width : 75,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF161B22),
+        color: isDark ? const Color(0xFF161B22) : Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: color.withOpacity(0.25)),
       ),
@@ -243,7 +244,7 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
           Text(
             title,
             style: TextStyle(
-              color: Colors.white.withOpacity(0.5),
+              color: isDark ? Colors.white.withOpacity(0.5) : const Color(0xFF64748B),
               fontSize: 10,
               fontWeight: FontWeight.w600,
             ),
@@ -255,24 +256,24 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
     );
   }
 
-  Widget _buildSearchBar(AttendanceProvider provider) {
+  Widget _buildSearchBar(AttendanceProvider provider, bool isDark) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF161B22),
+        color: isDark ? const Color(0xFF161B22) : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: isDark ? Colors.white.withOpacity(0.08) : const Color(0xFFE2E8F0)),
       ),
       child: TextField(
         controller: _searchController,
-        style: const TextStyle(color: Colors.white, fontSize: 13),
+        style: TextStyle(color: isDark ? Colors.white : const Color(0xFF0F172A), fontSize: 13),
         onChanged: (q) => provider.setSearchQuery(q),
         decoration: InputDecoration(
           hintText: 'Search by student name, roll number, date, or node...',
-          hintStyle: TextStyle(color: Colors.white.withOpacity(0.3), fontSize: 12.5),
-          prefixIcon: const Icon(Icons.search_rounded, color: Colors.white38, size: 20),
+          hintStyle: TextStyle(color: isDark ? Colors.white.withOpacity(0.3) : const Color(0xFF94A3B8), fontSize: 12.5),
+          prefixIcon: Icon(Icons.search_rounded, color: isDark ? Colors.white38 : const Color(0xFF94A3B8), size: 20),
           suffixIcon: _searchController.text.isNotEmpty
               ? IconButton(
-                  icon: const Icon(Icons.clear_rounded, color: Colors.white38, size: 18),
+                  icon: Icon(Icons.clear_rounded, color: isDark ? Colors.white38 : const Color(0xFF94A3B8), size: 18),
                   onPressed: () {
                     _searchController.clear();
                     provider.setSearchQuery('');
@@ -286,7 +287,7 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
     );
   }
 
-  Widget _buildTimeRangeChips(AttendanceProvider provider) {
+  Widget _buildTimeRangeChips(AttendanceProvider provider, bool isDark) {
     final current = provider.selectedTimeRange;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -295,31 +296,35 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
           Text(
             'Time:',
             style: TextStyle(
-              color: Colors.white.withOpacity(0.4),
+              color: isDark ? Colors.white.withOpacity(0.4) : const Color(0xFF64748B),
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(width: 8),
           _buildChoiceChip(
+            isDark: isDark,
             label: 'All Time',
             isSelected: current == HistoryFilterTimeRange.all,
             onSelected: () => provider.setTimeRangeFilter(HistoryFilterTimeRange.all),
           ),
           const SizedBox(width: 6),
           _buildChoiceChip(
+            isDark: isDark,
             label: 'Today',
             isSelected: current == HistoryFilterTimeRange.today,
             onSelected: () => provider.setTimeRangeFilter(HistoryFilterTimeRange.today),
           ),
           const SizedBox(width: 6),
           _buildChoiceChip(
+            isDark: isDark,
             label: 'Past 7 Days',
             isSelected: current == HistoryFilterTimeRange.thisWeek,
             onSelected: () => provider.setTimeRangeFilter(HistoryFilterTimeRange.thisWeek),
           ),
           const SizedBox(width: 6),
           _buildChoiceChip(
+            isDark: isDark,
             label: 'This Month',
             isSelected: current == HistoryFilterTimeRange.thisMonth,
             onSelected: () => provider.setTimeRangeFilter(HistoryFilterTimeRange.thisMonth),
@@ -329,7 +334,7 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
     );
   }
 
-  Widget _buildStatusFilterChips(AttendanceProvider provider) {
+  Widget _buildStatusFilterChips(AttendanceProvider provider, bool isDark) {
     final current = provider.selectedStatusFilter ?? 'ALL';
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -338,19 +343,21 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
           Text(
             'Type:',
             style: TextStyle(
-              color: Colors.white.withOpacity(0.4),
+              color: isDark ? Colors.white.withOpacity(0.4) : const Color(0xFF64748B),
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(width: 8),
           _buildChoiceChip(
+            isDark: isDark,
             label: 'All Modes',
             isSelected: current == 'ALL',
             onSelected: () => provider.setStatusFilter('ALL'),
           ),
           const SizedBox(width: 6),
           _buildChoiceChip(
+            isDark: isDark,
             label: 'GPS Self-Mark',
             isSelected: current == 'SELF',
             icon: Icons.satellite_alt_rounded,
@@ -359,6 +366,7 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
           ),
           const SizedBox(width: 6),
           _buildChoiceChip(
+            isDark: isDark,
             label: 'Classroom Node',
             isSelected: current == 'NODE',
             icon: Icons.camera_alt_outlined,
@@ -367,6 +375,7 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
           ),
           const SizedBox(width: 6),
           _buildChoiceChip(
+            isDark: isDark,
             label: 'Overrides',
             isSelected: current == 'OVERRIDE',
             icon: Icons.shield_outlined,
@@ -379,6 +388,7 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
   }
 
   Widget _buildChoiceChip({
+    required bool isDark,
     required String label,
     required bool isSelected,
     required VoidCallback onSelected,
@@ -391,10 +401,14 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? activeColor.withOpacity(0.18) : const Color(0xFF161B22),
+          color: isSelected
+              ? activeColor.withOpacity(0.18)
+              : (isDark ? const Color(0xFF161B22) : Colors.white),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? activeColor : Colors.white.withOpacity(0.08),
+            color: isSelected
+                ? activeColor
+                : (isDark ? Colors.white.withOpacity(0.08) : const Color(0xFFE2E8F0)),
             width: isSelected ? 1.4 : 1,
           ),
         ),
@@ -405,14 +419,14 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
               Icon(
                 icon,
                 size: 13,
-                color: isSelected ? activeColor : Colors.white.withOpacity(0.5),
+                color: isSelected ? activeColor : (isDark ? Colors.white.withOpacity(0.5) : const Color(0xFF64748B)),
               ),
               const SizedBox(width: 5),
             ],
             Text(
               label,
               style: TextStyle(
-                color: isSelected ? activeColor : Colors.white.withOpacity(0.7),
+                color: isSelected ? activeColor : (isDark ? Colors.white.withOpacity(0.7) : const Color(0xFF475569)),
                 fontSize: 11.5,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               ),
@@ -423,7 +437,7 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
     );
   }
 
-  Widget _buildRecordList(AttendanceProvider provider, List<dynamic> records) {
+  Widget _buildRecordList(AttendanceProvider provider, List<dynamic> records, bool isDark) {
     if (provider.isLoadingHistory) {
       return Container(
         height: 220,
@@ -435,7 +449,10 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
             const SizedBox(height: 14),
             Text(
               'Loading attendance history...',
-              style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 13),
+              style: TextStyle(
+                color: isDark ? Colors.white.withOpacity(0.5) : const Color(0xFF64748B),
+                fontSize: 13,
+              ),
             ),
           ],
         ),
@@ -446,7 +463,7 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
       return Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: const Color(0xFF161B22),
+          color: isDark ? const Color(0xFF161B22) : Colors.white,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: const Color(0xFFEF4444).withOpacity(0.3)),
         ),
@@ -457,7 +474,7 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
             Text(
               'Error Loading Records',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.9),
+                color: isDark ? Colors.white.withOpacity(0.9) : const Color(0xFF0F172A),
                 fontWeight: FontWeight.w700,
                 fontSize: 14,
               ),
@@ -465,7 +482,10 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
             const SizedBox(height: 6),
             Text(
               provider.historyError!,
-              style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 12),
+              style: TextStyle(
+                color: isDark ? Colors.white.withOpacity(0.5) : const Color(0xFF64748B),
+                fontSize: 12,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 14),
@@ -490,19 +510,23 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
         padding: const EdgeInsets.all(24),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: const Color(0xFF161B22),
+          color: isDark ? const Color(0xFF161B22) : Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white.withOpacity(0.08)),
+          border: Border.all(color: isDark ? Colors.white.withOpacity(0.08) : const Color(0xFFE2E8F0)),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.inbox_rounded, color: Colors.white.withOpacity(0.2), size: 48),
+            Icon(
+              Icons.inbox_rounded,
+              color: isDark ? Colors.white.withOpacity(0.2) : const Color(0xFFCBD5E1),
+              size: 48,
+            ),
             const SizedBox(height: 12),
             Text(
               'No attendance logs found',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.7),
+                color: isDark ? Colors.white.withOpacity(0.7) : const Color(0xFF334155),
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
@@ -511,7 +535,7 @@ class _HistoryDashboardScreenState extends State<HistoryDashboardScreen> {
             Text(
               'Check in with your camera on campus to create your first record.',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.4),
+                color: isDark ? Colors.white.withOpacity(0.4) : const Color(0xFF64748B),
                 fontSize: 12,
               ),
               textAlign: TextAlign.center,

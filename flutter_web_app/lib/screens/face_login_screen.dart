@@ -3,10 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import '../config/api_config.dart';
 import '../providers/auth_provider.dart';
 import '../providers/attendance_provider.dart';
-import '../services/api_service.dart';
 import '../services/camera_web_service.dart';
 import '../utils/error_formatter.dart';
 import '../providers/theme_provider.dart';
@@ -374,175 +372,6 @@ class _FaceLoginScreenState extends State<FaceLoginScreen> {
     );
   }
 
-  void _showServerConfigDialog() {
-    final urlCtrl = TextEditingController(text: ApiConfig.baseUrl);
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF161B22),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: Colors.white.withOpacity(0.1)),
-        ),
-        title: const Row(
-          children: [
-            Icon(Icons.dns_rounded, color: Color(0xFF6366F1)),
-            SizedBox(width: 10),
-            Text(
-              'Server Connection',
-              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Backend FastAPI host address:',
-              style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 13),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: urlCtrl,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
-              decoration: InputDecoration(
-                hintText: 'http://10.192.19.168:8000',
-                filled: true,
-                fillColor: const Color(0xFF0D1117),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Default LAN: http://10.192.19.168:8000',
-              style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 11),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Cancel', style: TextStyle(color: Colors.white.withOpacity(0.6))),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final newUrl = urlCtrl.text.trim();
-              if (newUrl.isNotEmpty) {
-                await ApiConfig.setBaseUrl(newUrl);
-                if (mounted) {
-                  context.read<AttendanceProvider>().initConfig();
-                  Navigator.of(ctx).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Server updated to $newUrl')),
-                  );
-                }
-              }
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6366F1)),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showSwitchOrgDialog() {
-    final authProvider = context.read<AuthProvider>();
-    final orgCtrl = TextEditingController(text: authProvider.tenantSlug);
-    bool isValidating = false;
-    String? errorText;
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: const Color(0xFF161B22),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: Colors.white.withOpacity(0.1)),
-          ),
-          title: const Row(
-            children: [
-              Icon(Icons.business_rounded, color: Color(0xFF6366F1)),
-              SizedBox(width: 10),
-              Text(
-                'Organization Code',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700),
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Enter your institution or corporate slug (e.g. pulin1, default):',
-                style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 13),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: orgCtrl,
-                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
-                decoration: InputDecoration(
-                  hintText: 'e.g. pulin1',
-                  filled: true,
-                  fillColor: const Color(0xFF0D1117),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  errorText: errorText,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text('Cancel', style: TextStyle(color: Colors.white.withOpacity(0.6))),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6366F1)),
-              onPressed: isValidating
-                  ? null
-                  : () async {
-                      final code = orgCtrl.text.trim().toLowerCase();
-                      if (code.isEmpty) return;
-                      setDialogState(() {
-                        isValidating = true;
-                        errorText = null;
-                      });
-
-                      try {
-                        final res = await ApiService.resolveTenant(code);
-                        final tName = res['tenant']?['name'] ?? code;
-                        await authProvider.setTenant(code, name: tName);
-                        if (mounted) {
-                          context.read<AttendanceProvider>().initConfig(tenantSlug: code);
-                          Navigator.of(ctx).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Connected to $tName ($code)'),
-                              backgroundColor: const Color(0xFF10B981),
-                            ),
-                          );
-                        }
-                      } catch (e) {
-                        setDialogState(() {
-                          isValidating = false;
-                          errorText = e.toString().replaceAll('Exception:', '').trim();
-                        });
-                      }
-                    },
-              child: isValidating
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Text('Connect Org'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   void dispose() {
     _countdownTimer?.cancel();
@@ -573,27 +402,13 @@ class _FaceLoginScreenState extends State<FaceLoginScreen> {
           // Theme Switcher 3-Way Action (Light / Dark / System Default)
           Consumer<ThemeProvider>(
             builder: (ctx, themeProv, _) => IconButton(
-              icon: Icon(themeProv.themeIcon, color: isDark ? Colors.white70 : const Color(0xFF0F172A), size: 20),
+              icon: Icon(themeProv.themeIcon, color: isDark ? Colors.white70 : const Color(0xFF475569), size: 20),
               tooltip: 'Theme: ${themeProv.themeDisplayName}',
               onPressed: () => showThemeSelectionDialog(context),
             ),
           ),
-          Consumer<AuthProvider>(
-            builder: (ctx, auth, _) => TextButton.icon(
-              style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFF818CF8),
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-              ),
-              icon: const Icon(Icons.business_rounded, size: 16),
-              label: Text(
-                auth.tenantSlug.toUpperCase(),
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-              ),
-              onPressed: _openSetupScreen,
-            ),
-          ),
           IconButton(
-            icon: Icon(Icons.tune_rounded, color: isDark ? Colors.white70 : const Color(0xFF0F172A)),
+            icon: Icon(Icons.tune_rounded, color: isDark ? Colors.white70 : const Color(0xFF475569), size: 20),
             tooltip: 'Server & Organization Settings',
             onPressed: _openSetupScreen,
           ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
@@ -51,6 +52,11 @@ class AppTheme {
       appBarTheme: const AppBarTheme(
         backgroundColor: lightCardBg,
         elevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
+        ),
         iconTheme: IconThemeData(color: lightTextPrimary),
         titleTextStyle: TextStyle(
           color: lightTextPrimary,
@@ -108,6 +114,11 @@ class AppTheme {
       appBarTheme: const AppBarTheme(
         backgroundColor: darkCardBg,
         elevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+        ),
         iconTheme: IconThemeData(color: Colors.white70),
         titleTextStyle: TextStyle(
           color: darkTextPrimary,

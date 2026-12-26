@@ -28,15 +28,15 @@ class UserSession {
     this.department,
     this.classSemester,
     this.divisionName,
-    this.saasEdition = 'PRO',
+    this.saasEdition = 'BASIC',
     this.hasLeaveModule = true,
-    this.hasPayrollModule = true,
+    this.hasPayrollModule = false,
     this.hasTaskManagement = false,
     required this.token,
   });
 
   factory UserSession.fromJson(Map<String, dynamic> json, String token) {
-    final edition = (json['saas_edition'] ?? 'PRO').toString().toUpperCase();
+    final edition = (json['saas_edition'] ?? 'BASIC').toString().toUpperCase();
     return UserSession(
       id: json['id'] ?? 0,
       studentId: json['student_id'],

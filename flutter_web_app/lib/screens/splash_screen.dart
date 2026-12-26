@@ -70,8 +70,9 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: const Color(0xFF0D1117),
+      backgroundColor: isDark ? const Color(0xFF0D1117) : const Color(0xFFF8FAFC),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -101,10 +102,10 @@ class _SplashScreenState extends State<SplashScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            const Text(
+            Text(
               'Curiosity HUB',
               style: TextStyle(
-                color: Colors.white,
+                color: isDark ? Colors.white : const Color(0xFF0F172A),
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.5,
@@ -114,7 +115,7 @@ class _SplashScreenState extends State<SplashScreen> {
             Text(
               'Zero-Hardware Mobile Geofence & Attendance',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.6),
+                color: isDark ? Colors.white.withOpacity(0.6) : const Color(0xFF64748B),
                 fontSize: 13,
               ),
             ),

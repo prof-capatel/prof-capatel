@@ -9,6 +9,7 @@ class AttendanceRecordCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     Color typeColor;
     String typeLabel;
     IconData typeIcon;
@@ -33,12 +34,12 @@ class AttendanceRecordCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF161B22),
+        color: isDark ? const Color(0xFF161B22) : Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: isDark ? Colors.white.withOpacity(0.08) : const Color(0xFFE2E8F0)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
+            color: Colors.black.withOpacity(isDark ? 0.2 : 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -51,9 +52,9 @@ class AttendanceRecordCard extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: const Color(0xFF21262D),
+              color: isDark ? const Color(0xFF21262D) : const Color(0xFFF1F5F9),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.white.withOpacity(0.1)),
+              border: Border.all(color: isDark ? Colors.white.withOpacity(0.1) : const Color(0xFFE2E8F0)),
             ),
             clipBehavior: Clip.antiAlias,
             child: record.snapshotPath != null && record.snapshotPath!.isNotEmpty
@@ -77,8 +78,8 @@ class AttendanceRecordCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         record.studentName,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: isDark ? Colors.white : const Color(0xFF0F172A),
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
@@ -88,7 +89,7 @@ class AttendanceRecordCard extends StatelessWidget {
                     Text(
                       record.timestamp,
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.5),
+                        color: isDark ? Colors.white.withOpacity(0.5) : const Color(0xFF64748B),
                         fontSize: 11,
                         fontFamily: 'monospace',
                       ),
@@ -101,7 +102,7 @@ class AttendanceRecordCard extends StatelessWidget {
                     Text(
                       'Roll: ${record.rollNumber}',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.7),
+                        color: isDark ? Colors.white.withOpacity(0.7) : const Color(0xFF475569),
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
@@ -110,7 +111,7 @@ class AttendanceRecordCard extends StatelessWidget {
                     Text(
                       '• ${record.department}',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.5),
+                        color: isDark ? Colors.white.withOpacity(0.5) : const Color(0xFF64748B),
                         fontSize: 12,
                       ),
                     ),
