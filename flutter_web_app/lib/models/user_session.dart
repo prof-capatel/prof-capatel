@@ -5,6 +5,7 @@ class UserSession {
   final String name;
   final String role;
   final int tenantId;
+  final String? tenantSlug;
   final String tenantName;
   final String? rollNumber;
   final String? department;
@@ -23,6 +24,7 @@ class UserSession {
     required this.name,
     required this.role,
     required this.tenantId,
+    this.tenantSlug,
     required this.tenantName,
     this.rollNumber,
     this.department,
@@ -44,6 +46,7 @@ class UserSession {
       name: json['name'] ?? json['full_name'] ?? 'User',
       role: (json['role'] ?? 'STUDENT').toString().toUpperCase(),
       tenantId: json['tenant_id'] ?? 1,
+      tenantSlug: json['tenant_slug']?.toString(),
       tenantName: json['tenant_name'] ?? 'FaceAttendance Campus',
       rollNumber: json['roll_number'],
       department: json['department'],
@@ -70,6 +73,7 @@ class UserSession {
       name: name,
       role: role,
       tenantId: tenantId,
+      tenantSlug: tenantSlug,
       tenantName: tenantName,
       rollNumber: rollNumber,
       department: department,
@@ -91,6 +95,7 @@ class UserSession {
       'name': name,
       'role': role,
       'tenant_id': tenantId,
+      'tenant_slug': tenantSlug,
       'tenant_name': tenantName,
       'roll_number': rollNumber,
       'department': department,

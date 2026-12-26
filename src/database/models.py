@@ -58,6 +58,7 @@ class User(Base):
         d = {
             "id": self.id,
             "tenant_id": self.tenant_id,
+            "tenant_slug": self.tenant.slug if self.tenant else None,
             "tenant_name": self.tenant.name if self.tenant else "Global Platform",
             "username": self.username,
             "email": self.email,
@@ -974,6 +975,7 @@ class AuditLog(Base):
         return {
             "id": self.id,
             "tenant_id": self.tenant_id,
+            "tenant_slug": self.tenant.slug if self.tenant else None,
             "tenant_name": self.tenant.name if self.tenant else "Global Platform",
             "user_id": self.user_id,
             "actor_name": self.actor_name,

@@ -517,82 +517,84 @@ def login(
     """
     username_clean = payload.username.strip().lower()
     role_requested = payload.role.strip().upper() if payload.role else None
+    tenant_ident = payload.tenant_identifier.strip() if payload.tenant_identifier else ""
+    has_tenant_scope = (payload.tenant_id is not None) or bool(tenant_ident)
 
     target_tenant_id = payload.tenant_id
-    if not target_tenant_id and payload.tenant_identifier:
-        t = resolve_tenant(db, payload.tenant_identifier)
-        if t:
-            target_tenant_id = t.id
+    if not target_tenant_id and tenant_ident:
+        t = resolve_tenant(db, tenant_ident)
+        if not t:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Organization '{tenant_ident}' not found.",
+            )
+        target_tenant_id = t.id
 
     user = None
     if role_requested == "TENANT_ADMIN":
         # Strictly restrict authentication exclusively to Tenant Administrators
         query = db.query(User).filter(
-            User.username == username_clean,
+            func.lower(User.username) == username_clean,
             User.role == "TENANT_ADMIN",
             User.is_active == True,
         )
-        if target_tenant_id:
+        if target_tenant_id is not None:
             query = query.filter(User.tenant_id == target_tenant_id)
         user = query.first()
-        if not user:
-            user = db.query(User).filter(
-                User.username == username_clean,
-                User.role == "TENANT_ADMIN",
-                User.is_active == True,
-            ).first()
     else:
-        # Check if Super Admin
-        user = db.query(User).filter(User.username == username_clean, User.role == "SUPER_ADMIN", User.is_active == True).first()
-        
-        if not user:
-            # Search by tenant-scoped username
-            if target_tenant_id:
-                query = db.query(User).filter(
-                    func.lower(User.username) == username_clean,
-                    User.tenant_id == target_tenant_id,
-                    User.is_active == True,
-                )
-                if role_requested:
-                    user = query.filter(User.role == role_requested).first()
-                if not user:
-                    user = query.first()
-
-                # Also search by Student roll_number / Employee ID within tenant
-                if not user:
-                    student_match = db.query(Student).filter(
-                        func.lower(Student.roll_number) == username_clean,
-                        Student.tenant_id == target_tenant_id,
-                        Student.is_active == True,
-                    ).first()
-                    if student_match:
-                        if student_match.user_id:
-                            user = db.query(User).filter(
-                                User.id == student_match.user_id,
-                                User.is_active == True,
-                            ).first()
-                        if not user:
-                            # Check if User exists by lowercase roll_number
-                            candidate_username = student_match.roll_number.strip().lower()
-                            user = db.query(User).filter(
-                                func.lower(User.username) == candidate_username,
-                                User.tenant_id == target_tenant_id,
-                                User.is_active == True,
-                            ).first()
-                            if user and not student_match.user_id:
-                                student_match.user_id = user.id
-                                db.commit()
-
-        if not user:
-            # Fallback search across any active user if tenant_id wasn't specified
+        if target_tenant_id is not None:
+            # Strictly search within the resolved organization only (never leak across tenants)
             query = db.query(User).filter(
                 func.lower(User.username) == username_clean,
+                User.tenant_id == target_tenant_id,
                 User.is_active == True,
             )
             if role_requested:
                 user = query.filter(User.role == role_requested).first()
             if not user:
                 user = query.first()
+
+            # Also search by Student roll_number / Employee ID within tenant
+            if not user:
+                student_match = db.query(Student).filter(
+                    func.lower(Student.roll_number) == username_clean,
+                    Student.tenant_id == target_tenant_id,
+                    Student.is_active == True,
+                ).first()
+                if student_match:
+                    if student_match.user_id:
+                        user = db.query(User).filter(
+                            User.id == student_match.user_id,
+                            User.tenant_id == target_tenant_id,
+                            User.is_active == True,
+                        ).first()
+                    if not user:
+                        # Check if User exists by lowercase roll_number within the same tenant
+                        candidate_username = student_match.roll_number.strip().lower()
+                        user = db.query(User).filter(
+                            func.lower(User.username) == candidate_username,
+                            User.tenant_id == target_tenant_id,
+                            User.is_active == True,
+                        ).first()
+                        if user and not student_match.user_id:
+                            student_match.user_id = user.id
+                            db.commit()
+        elif not has_tenant_scope:
+            # Unscoped global login (e.g. /saas portal when no organization was chosen)
+            user = db.query(User).filter(
+                func.lower(User.username) == username_clean,
+                User.role == "SUPER_ADMIN",
+                User.is_active == True,
+            ).first()
+            if not user:
+                query = db.query(User).filter(
+                    func.lower(User.username) == username_clean,
+                    User.is_active == True,
+                )
+                if role_requested:
+                    user = query.filter(User.role == role_requested).first()
+                if not user:
+                    user = query.first()
 
     if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(
@@ -689,10 +691,11 @@ async def face_login(
     and returns authenticated user/student profile with JWT bearer token.
     """
     target_tenant = current_tenant
-    if tenant_slug:
-        t = resolve_tenant(db, tenant_slug)
-        if t:
-            target_tenant = t
+    if tenant_slug and tenant_slug.strip():
+        t = resolve_tenant(db, tenant_slug.strip())
+        if not t:
+            raise HTTPException(status_code=404, detail=f"Organization '{tenant_slug.strip()}' not found.")
+        target_tenant = t
 
     check_tenant_login_access(target_tenant)
 
@@ -765,6 +768,7 @@ async def face_login(
             "name": full_name,
             "role": role,
             "tenant_id": target_tenant.id,
+            "tenant_slug": target_tenant.slug,
             "tenant_name": target_tenant.name,
             "roll_number": student.roll_number,
             "department": student.department,

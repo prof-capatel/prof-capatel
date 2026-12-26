@@ -216,6 +216,20 @@ class AuthProvider with ChangeNotifier {
     } catch (_) {}
   }
 
+  void _assertMatchingOrganization(UserSession session, String expectedSlug) {
+    final targetSlug = expectedSlug.trim().toLowerCase();
+    final returnedSlug = session.tenantSlug?.trim().toLowerCase();
+    if (targetSlug.isNotEmpty &&
+        targetSlug != 'default' &&
+        returnedSlug != null &&
+        returnedSlug.isNotEmpty &&
+        returnedSlug != targetSlug) {
+      throw Exception(
+        'Account belongs to ${session.tenantName} (${returnedSlug.toUpperCase()}), not ${targetSlug.toUpperCase()}. Please switch organization first.',
+      );
+    }
+  }
+
   /// Logs in via biometric face capture
   Future<bool> loginWithFace(Uint8List imageBytes, {String? tenantSlug}) async {
     _isLoading = true;
@@ -229,6 +243,7 @@ class AuthProvider with ChangeNotifier {
         imageBytes: imageBytes,
         tenantSlug: slug,
       );
+      _assertMatchingOrganization(session, slug);
       _currentUser = session;
       await _saveSessionToStorage(session);
       unawaited(NotificationService.instance.syncTokenWithBackend(session.token));
@@ -254,6 +269,7 @@ class AuthProvider with ChangeNotifier {
         name: student['name'] ?? 'User',
         role: (student['user_role'] ?? 'EMPLOYEE').toString().toUpperCase(),
         tenantId: checkInData['tenant_id'] ?? 1,
+        tenantSlug: _tenantSlug,
         tenantName: checkInData['tenant_name'] ?? _tenantName,
         rollNumber: student['roll_number'],
         department: student['department'],
@@ -284,6 +300,7 @@ class AuthProvider with ChangeNotifier {
         tenantSlug: slug,
         tenantId: tenantId,
       );
+      _assertMatchingOrganization(session, slug);
       _currentUser = session;
       await _saveSessionToStorage(session);
       unawaited(NotificationService.instance.syncTokenWithBackend(session.token));
