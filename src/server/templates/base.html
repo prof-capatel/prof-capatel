@@ -11,7 +11,7 @@
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Custom Stylesheet -->
-    <link rel="stylesheet" href="/static/css/dashboard.css?v=2.8.1">
+    <link rel="stylesheet" href="/static/css/dashboard.css?v=2.9.3">
     <link rel="stylesheet" href="/static/css/onboarding_guide.css?v=2.1">
     
     <!-- Dynamic Custom Accent Color if configured -->
@@ -139,6 +139,27 @@
                     <span>Leave Management</span>
                 </a>
             </li>
+            <li style="margin-top: 10px; border-top: 1px dashed var(--border-color); padding: 8px 14px 2px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);">
+                Task Management
+            </li>
+            <li>
+                <a href="/clients" class="nav-link {% if active_page == 'clients' %}active{% endif %}" onclick="closeMobileMenu()">
+                    <i class="fa-solid fa-address-book" style="color: #3b82f6;"></i>
+                    <span>Clients / Customers</span>
+                </a>
+            </li>
+            <li>
+                <a href="/tasks" class="nav-link {% if active_page == 'tasks' %}active{% endif %}" onclick="closeMobileMenu()">
+                    <i class="fa-solid fa-list-check" style="color: #f59e0b;"></i>
+                    <span>All Tasks</span>
+                </a>
+            </li>
+            <li>
+                <a href="/tasks/reports" class="nav-link {% if active_page == 'task-reports' %}active{% endif %}" onclick="closeMobileMenu()">
+                    <i class="fa-solid fa-chart-column" style="color: #8b5cf6;"></i>
+                    <span>Task Reports</span>
+                </a>
+            </li>
             {% else %}
             <li>
                 <a href="/payroll" class="nav-link {% if active_page == 'payroll' %}active{% endif %}" onclick="closeMobileMenu()">
@@ -231,6 +252,27 @@
                 </a>
             </li>
             {% endif %}
+            <li style="margin-top: 10px; border-top: 1px dashed var(--border-color); padding: 8px 14px 2px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);">
+                Task Management
+            </li>
+            <li>
+                <a href="/clients" class="nav-link {% if active_page == 'clients' %}active{% endif %}" onclick="closeMobileMenu()">
+                    <i class="fa-solid fa-address-book" style="color: #3b82f6;"></i>
+                    <span>Clients / Customers</span>
+                </a>
+            </li>
+            <li>
+                <a href="/tasks" class="nav-link {% if active_page == 'tasks' %}active{% endif %}" onclick="closeMobileMenu()">
+                    <i class="fa-solid fa-list-check" style="color: #f59e0b;"></i>
+                    <span>All Tasks</span>
+                </a>
+            </li>
+            <li>
+                <a href="/tasks/reports" class="nav-link {% if active_page == 'task-reports' %}active{% endif %}" onclick="closeMobileMenu()">
+                    <i class="fa-solid fa-chart-column" style="color: #8b5cf6;"></i>
+                    <span>Task Reports</span>
+                </a>
+            </li>
             {% else %}
             <li>
                 <a href="/nodes" class="nav-link {% if active_page == 'nodes' %}active{% endif %}" onclick="closeMobileMenu()">

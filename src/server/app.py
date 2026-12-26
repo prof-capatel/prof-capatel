@@ -28,6 +28,7 @@ from src.server.routes import (
     api_employee_portal,
     api_shifts,
     api_demo,
+    api_tasks,
 )
 
 # Configure root logger
@@ -127,6 +128,8 @@ PRIVATE_NOINDEX_PREFIXES = (
     "/portal/",
     "/employee/",
     "/mobile",
+    "/clients",
+    "/tasks",
 )
 
 @app.middleware("http")
@@ -163,6 +166,7 @@ app.include_router(api_employee_portal.router)
 app.include_router(api_shifts.router)
 app.include_router(api_demo.router)
 app.include_router(api_demo.contact_router)
+app.include_router(api_tasks.router)
 
 
 @app.get("/health")

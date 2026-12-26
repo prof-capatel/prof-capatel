@@ -155,7 +155,7 @@
                     <tr>
                         <th>ID</th>
                         <th>User Profile</th>
-                        <th>{% if current_tenant and current_tenant.tenant_type == 'corporate' %}Employee ID{% else %}Roll / ID Number{% endif %}</th>
+                        <th>{% if current_tenant and current_tenant.tenant_type == 'corporate' %}Emp ID{% else %}Roll / ID{% endif %}</th>
                         <th>{% if current_tenant and current_tenant.tenant_type == 'corporate' %}Designation{% else %}Role{% endif %}</th>
                         <th>Department</th>
                         {% if current_tenant and current_tenant.tenant_type == 'corporate' %}
@@ -164,7 +164,7 @@
                         <th>Class & Division</th>
                         {% endif %}
                         <th>{% if current_tenant and current_tenant.tenant_type == 'corporate' %}DOJ{% else %}Joining Date{% endif %}</th>
-                        <th>Enrolled Face Photos</th>
+                        <th>Photos</th>
                         <th>Status</th>
                         <th>Actions</th>
                     </tr>
@@ -189,20 +189,20 @@
                             data-status="{{ 'active' if s.is_active else 'relieved' }}">
                             <td>#{{ s.id }}</td>
                             <td>
-                                <div style="display: flex; align-items: center; gap: 12px;">
-                                    <div class="feed-avatar" style="width: 38px; height: 38px; font-size: 14px; {% if not s.is_active %}opacity: 0.6; filter: grayscale(1);{% endif %}">
+                                <div class="dir-profile-wrap">
+                                    <div class="feed-avatar" style="{% if not s.is_active %}opacity: 0.6; filter: grayscale(1);{% endif %}">
                                         <span>{{ s.name[0] }}</span>
                                     </div>
                                     <div>
-                                        <strong id="stdNameLabel{{ s.id }}" style="color: var(--text-heading); font-size: 14px; {% if not s.is_active %}text-decoration: line-through; opacity: 0.75;{% endif %}">{{ s.name }}</strong>
-                                        <div id="stdEmailLabel{{ s.id }}" style="font-size: 12px; color: var(--text-muted);">{{ s.email or 'No email registered' }}</div>
+                                        <strong id="stdNameLabel{{ s.id }}" class="dir-profile-name" title="{{ s.name }}" style="{% if not s.is_active %}text-decoration: line-through; opacity: 0.75;{% endif %}">{{ s.name }}</strong>
+                                        <div id="stdEmailLabel{{ s.id }}" class="dir-profile-email" title="{{ s.email or 'No email' }}">{{ s.email or 'No email' }}</div>
                                     </div>
                                 </div>
                             </td>
                             <td><code id="stdRollLabel{{ s.id }}">{{ s.roll_number }}</code></td>
                             <td>
                                 {% if current_tenant and current_tenant.tenant_type == 'corporate' %}
-                                    <span class="badge badge-sky" id="stdDesigBadge{{ s.id }}"><i class="fa-solid fa-id-badge"></i> {{ s.designation or 'Staff' }}</span>
+                                    <span class="badge badge-sky" id="stdDesigBadge{{ s.id }}" title="{{ s.designation or 'Staff' }}"><i class="fa-solid fa-id-badge"></i> <span class="dir-badge-text">{{ s.designation or 'Staff' }}</span></span>
                                 {% else %}
                                     {% if s.user_role in ['teacher', 'faculty'] %}
                                         <span class="badge badge-node" id="stdRoleBadge{{ s.id }}"><i class="fa-solid fa-chalkboard-user"></i> Faculty</span>
@@ -216,16 +216,16 @@
                                 {% endif %}
                             </td>
                             <td>
-                                <span id="stdDeptLabel{{ s.id }}" style="font-weight: 600; color: var(--text-heading);">{{ s.department }}</span>
+                                <span id="stdDeptLabel{{ s.id }}" class="dir-text-truncate" title="{{ s.department }}" style="font-weight: 600; color: var(--text-heading);">{{ s.department }}</span>
                             </td>
                             {% if current_tenant and current_tenant.tenant_type == 'corporate' %}
                             <td>
                                 {% if s.shift_name %}
-                                    <span class="badge" style="background: rgba(99, 102, 241, 0.12); color: var(--accent-primary); border: 1px solid rgba(99, 102, 241, 0.25);" id="stdShiftBadge{{ s.id }}" title="{{ s.shift_display }}">
-                                        <i class="fa-solid fa-clock"></i> {{ s.shift_name }}
+                                    <span class="badge" style="background: rgba(99, 102, 241, 0.12); color: var(--accent-primary); border: 1px solid rgba(99, 102, 241, 0.25);" id="stdShiftBadge{{ s.id }}" title="{{ s.shift_display or s.shift_name }}">
+                                        <i class="fa-solid fa-clock"></i> <span class="dir-badge-text">{{ s.shift_name }}</span>
                                     </span>
                                 {% else %}
-                                    <span style="font-size: 11.5px; color: var(--text-light); font-style: italic;" id="stdShiftBadge{{ s.id }}">Default Shift</span>
+                                    <span style="font-size: 11px; color: var(--text-light); font-style: italic;" id="stdShiftBadge{{ s.id }}">Default Shift</span>
                                 {% endif %}
                             </td>
                             {% else %}
@@ -237,12 +237,12 @@
                             </td>
                             {% endif %}
                             <td>
-                                <span id="stdDojLabel{{ s.id }}" style="font-size: 12px; font-family: monospace; color: var(--text-secondary);">
+                                <span id="stdDojLabel{{ s.id }}" style="font-size: 11.5px; font-family: monospace; color: var(--text-secondary);">
                                     {{ s.date_of_joining if s.date_of_joining else '—' }}
                                 </span>
                             </td>
                             <td>
-                                <div style="display: flex; gap: 4px; align-items: center; flex-wrap: wrap;">
+                                <div class="dir-photos-wrap">
                                     {% if s.photos and s.photos|length > 0 %}
                                         {% for p in s.photos %}
                                             <div class="photo-thumb-item" onclick="openLightbox('{{ p.url }}', '{{ s.name }} ({{ p.angle|capitalize }})')" title="{{ p.angle|capitalize }} sample - Click to expand">
@@ -250,7 +250,7 @@
                                             </div>
                                         {% endfor %}
                                     {% else %}
-                                        <span style="font-size: 11.5px; color: var(--text-light); font-style: italic;">No photo crops saved</span>
+                                        <span style="font-size: 11px; color: var(--text-light); font-style: italic;">No photos</span>
                                     {% endif %}
                                 </div>
                             </td>
@@ -266,26 +266,26 @@
                                 {% endif %}
                             </td>
                             <td>
-                                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                <div class="dir-actions">
                                     {% if s.is_active %}
-                                    <button type="button" onclick="openEditModal({{ s.id }})" class="btn btn-secondary" style="padding: 6px 10px; font-size: 11.5px;" title="Edit Profile Details">
-                                        <i class="fa-solid fa-pen-to-square"></i> Edit
+                                    <button type="button" onclick="openEditModal({{ s.id }})" class="btn btn-secondary dir-action-btn" title="Edit Profile Details" aria-label="Edit Profile Details">
+                                        <i class="fa-solid fa-pen-to-square"></i>
                                     </button>
-                                    <button type="button" onclick="openTransferDepartmentModal({{ s.id }})" class="btn btn-secondary" style="padding: 6px 10px; font-size: 11.5px; color: var(--accent-indigo);" title="{% if current_tenant and current_tenant.tenant_type == 'corporate' %}Transfer Department / Team{% else %}Transfer Department / Class{% endif %}">
+                                    <button type="button" onclick="openTransferDepartmentModal({{ s.id }})" class="btn btn-secondary dir-action-btn" style="color: var(--accent-indigo);" title="{% if current_tenant and current_tenant.tenant_type == 'corporate' %}Transfer Department / Team{% else %}Transfer Department / Class{% endif %}" aria-label="Transfer Department">
                                         <i class="fa-solid fa-arrow-right-arrow-left"></i>
                                     </button>
-                                    <button type="button" onclick="openRetakeModal({{ s.id }})" class="btn btn-secondary" style="padding: 6px 10px; font-size: 11.5px; color: var(--accent-primary);" title="Retake or Upload 3 New Photos">
+                                    <button type="button" onclick="openRetakeModal({{ s.id }})" class="btn btn-secondary dir-action-btn" style="color: var(--accent-primary);" title="Retake or Upload 3 New Photos" aria-label="Retake or Upload Photos">
                                         <i class="fa-solid fa-camera-rotate"></i>
                                     </button>
-                                    <button type="button" onclick="openRelieveModal({{ s.id }})" class="btn btn-secondary" style="padding: 6px 10px; font-size: 11.5px; color: #ef4444;" title="Relieve Employee (Preserve History)">
-                                        <i class="fa-solid fa-user-slash"></i> Relieve
+                                    <button type="button" onclick="openRelieveModal({{ s.id }})" class="btn btn-secondary dir-action-btn" style="color: #ef4444;" title="Relieve Employee (Preserve History)" aria-label="Relieve Employee">
+                                        <i class="fa-solid fa-user-slash"></i>
                                     </button>
                                     {% else %}
-                                    <button type="button" onclick="reinstateEmployee({{ s.id }})" class="btn btn-secondary" style="padding: 6px 10px; font-size: 11.5px; color: #10b981;" title="Reinstate Employee to Active Service">
-                                        <i class="fa-solid fa-rotate-left"></i> Reinstate
+                                    <button type="button" onclick="reinstateEmployee({{ s.id }})" class="btn btn-secondary dir-action-btn" style="color: #10b981;" title="Reinstate Employee to Active Service" aria-label="Reinstate Employee">
+                                        <i class="fa-solid fa-rotate-left"></i>
                                     </button>
                                     {% endif %}
-                                    <button type="button" onclick="deleteStudent({{ s.id }})" class="btn btn-danger" style="padding: 6px 10px; font-size: 11.5px;" title="Purge Record">
+                                    <button type="button" onclick="deleteStudent({{ s.id }})" class="btn btn-danger dir-action-btn" title="Purge Record" aria-label="Purge Record">
                                         <i class="fa-solid fa-trash"></i>
                                     </button>
                                 </div>

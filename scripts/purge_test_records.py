@@ -26,6 +26,9 @@ from src.database.models import (
     PayrollBatch,
     PayrollPayslip,
     EmployeeGeofenceBreach,
+    Client,
+    Task,
+    TaskActivityLog,
 )
 from src.utils.auth_utils import hash_password
 
@@ -101,6 +104,14 @@ def purge_test_records():
             ).delete(synchronize_session=False)
             logger.info(f"Deleted {deleted_faces} face encoding vectors for test students.")
 
+            # Delete task activity logs and tasks assigned to test students
+            test_emp_task_ids = [
+                t.id for t in db.query(Task).filter(Task.assigned_to_emp_id.in_(purged_student_ids)).all()
+            ]
+            if test_emp_task_ids:
+                db.query(TaskActivityLog).filter(TaskActivityLog.task_id.in_(test_emp_task_ids)).delete(synchronize_session=False)
+                db.query(Task).filter(Task.id.in_(test_emp_task_ids)).delete(synchronize_session=False)
+
             # Delete test student rows
             deleted_stds = db.query(Student).filter(
                 Student.id.in_(purged_student_ids)
@@ -143,6 +154,21 @@ def purge_test_records():
         for lt in test_ltypes:
             logger.info(f"Deleting test leave category #{lt.id}: '{lt.name}' ({lt.code})")
             db.delete(lt)
+
+        # 4c. Clean up test tasks and clients
+        test_tasks = db.query(Task).filter(
+            Task.title.ilike("test%") | Task.title.ilike("%dummy%")
+        ).all()
+        for tk in test_tasks:
+            logger.info(f"Deleting test task #{tk.id}: '{tk.title}'")
+            db.delete(tk)
+
+        test_clients = db.query(Client).filter(
+            Client.name.ilike("test%") | Client.name.ilike("%dummy%")
+        ).all()
+        for cl in test_clients:
+            logger.info(f"Deleting test client #{cl.id}: '{cl.name}'")
+            db.delete(cl)
 
         db.flush()
 

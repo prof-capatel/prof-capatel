@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Clients &amp; Customers - {{ branding.institution_name if branding else 'Corporate Hub' }}{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div id="taskPageAlert" style="display:none;"></div>
+
+    <div class="card" style="margin-bottom: 20px; padding: 16px 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+            <div>
+                <h3 style="margin: 0 0 4px 0;"><i class="fa-solid fa-address-book" style="color: var(--accent-primary); margin-right: 8px;"></i>Clients / Customers Directory</h3>
+                <p style="margin: 0; font-size: 13px; color: var(--text-muted);">Manage your reusable customer profiles for task assignments. Deactivated clients stay hidden from new task assignments while retaining historical reports.</p>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <a href="/tasks" class="btn btn-secondary btn-sm"><i class="fa-solid fa-list-check"></i> All Tasks</a>
+                <button type="button" class="btn btn-primary btn-sm" onclick="openClientModal()"><i class="fa-solid fa-plus"></i> Add Client</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="padding: 18px 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; flex: 1;">
+                <input type="text" id="clientSearchInput" class="form-control" placeholder="Search by client name, mobile, email, or address..." oninput="loadClientsDirectory()" style="max-width: 340px;">
+                <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer;">
+                    <input type="checkbox" id="clientActiveOnlyToggle" onchange="loadClientsDirectory()"> Active only
+                </label>
+            </div>
+            <span id="clientsCountBadge" class="badge badge-node">0 client(s)</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Client Name</th>
+                        <th>Address</th>
+                        <th>Mobile</th>
+                        <th>Email</th>
+                        <th>Status &amp; Tasks</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="clientsTableBody">
+                    <tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading clients...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Create / Edit Client Modal -->
+<div id="clientModal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 480px; padding: 22px; background: var(--bg-card);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <h3 id="clientModalTitle" style="margin: 0;">Add New Client</h3>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeClientModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form onsubmit="saveClientForm(event)">
+            <input type="hidden" id="clientFormId">
+            <div class="form-group">
+                <label class="form-label">Client / Customer Name *</label>
+                <input type="text" id="clientFormName" class="form-control" required placeholder="e.g. Acme Retail Pvt Ltd">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Mobile Number</label>
+                <input type="text" id="clientFormMobile" class="form-control" placeholder="e.g. +91 9876543210">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <input type="email" id="clientFormEmail" class="form-control" placeholder="e.g. contact@client.com">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Address</label>
+                <textarea id="clientFormAddress" class="form-control" rows="3" placeholder="Office or site address..."></textarea>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
+                <button type="button" class="btn btn-secondary" onclick="closeClientModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Client</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/tasks.js?v=1.0"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        if (window.initClientsPage) window.initClientsPage();
+    });
+</script>
+{% endblock %}

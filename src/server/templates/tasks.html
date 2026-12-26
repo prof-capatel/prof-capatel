@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}All Tasks - {{ branding.institution_name if branding else 'Corporate Hub' }}{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div id="taskPageAlert" style="display:none;"></div>
+
+    <div class="card" style="margin-bottom: 20px; padding: 16px 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+            <div>
+                <h3 style="margin: 0 0 4px 0;"><i class="fa-solid fa-list-check" style="color: var(--accent-primary); margin-right: 8px;"></i>All Tasks &amp; Assignments</h3>
+                <p style="margin: 0; font-size: 13px; color: var(--text-muted);">Create client tasks, monitor progress percentages, highlight overdue deliverables, reassign open tasks, and inspect chronological activity timelines.</p>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <a href="/clients" class="btn btn-secondary btn-sm"><i class="fa-solid fa-address-book"></i> Clients</a>
+                <a href="/tasks/reports" class="btn btn-secondary btn-sm"><i class="fa-solid fa-chart-column"></i> Reports</a>
+                <button type="button" class="btn btn-primary btn-sm" onclick="openTaskFormModal()"><i class="fa-solid fa-plus"></i> Create Task</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 18px; padding: 16px 20px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; align-items: end;">
+            <div>
+                <label class="form-label" style="font-size: 11.5px;">Search</label>
+                <input type="text" id="filterTaskSearch" class="form-control" placeholder="Title, client, staff..." oninput="loadTasksList()">
+            </div>
+            <div>
+                <label class="form-label" style="font-size: 11.5px;">Status</label>
+                <select id="filterStatus" class="form-control" onchange="loadTasksList()">
+                    <option value="">All Statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="On Hold">On Hold</option>
+                    <option value="Completed">Completed</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label" style="font-size: 11.5px;">Priority</label>
+                <select id="filterPriority" class="form-control" onchange="loadTasksList()">
+                    <option value="">All Priorities</option>
+                    <option value="Urgent">Urgent</option>
+                    <option value="High">High</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Low">Low</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label" style="font-size: 11.5px;">Employee</label>
+                <select id="filterEmpId" class="form-control" onchange="loadTasksList()">
+                    <option value="">All Employees</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label" style="font-size: 11.5px;">Client</label>
+                <select id="filterClientId" class="form-control" onchange="loadTasksList()">
+                    <option value="">All Clients</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label" style="font-size: 11.5px;">Due From</label>
+                <input type="date" id="filterStartDate" class="form-control" onchange="loadTasksList()">
+            </div>
+            <div>
+                <label class="form-label" style="font-size: 11.5px;">Due To</label>
+                <input type="date" id="filterEndDate" class="form-control" onchange="loadTasksList()">
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; justify-content: space-between;">
+                <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; cursor: pointer;">
+                    <input type="checkbox" id="filterOverdueOnly" onchange="loadTasksList()"> Overdue
+                </label>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="resetTaskFilters()">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="padding: 18px 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h4 style="margin: 0;">Task Board</h4>
+            <span id="tasksCountBadge" class="badge badge-node">0 task(s)</span>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Task &amp; Description</th>
+                        <th>Client</th>
+                        <th>Assigned Employee</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Progress</th>
+                        <th>Due Date/Time</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tasksTableBody">
+                    <tr><td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading tasks...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Create / Edit Task Modal -->
+<div id="taskFormModal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 540px; padding: 22px; background: var(--bg-card);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <h3 id="taskFormModalTitle" style="margin: 0;">Create New Task</h3>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeTaskFormModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form onsubmit="saveTaskForm(event)">
+            <input type="hidden" id="taskFormId">
+            <div class="form-group">
+                <label class="form-label">Client *</label>
+                <select id="taskFormClientId" class="form-control" required></select>
+            </div>
+            <div class="form-group" id="taskFormAssigneeGroup">
+                <label class="form-label">Assign to Active Employee *</label>
+                <select id="taskFormEmpId" class="form-control" required></select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Task Title *</label>
+                <input type="text" id="taskFormTitle" class="form-control" required placeholder="e.g. Q4 Onsite Equipment Inspection">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea id="taskFormDescription" class="form-control" rows="3" placeholder="Detailed scope, deliverables, and instructions..."></textarea>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-group">
+                    <label class="form-label">Priority *</label>
+                    <select id="taskFormPriority" class="form-control" required>
+                        <option value="Low">Low</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="High">High</option>
+                        <option value="Urgent">Urgent</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Due Date &amp; Time *</label>
+                    <input type="datetime-local" id="taskFormDue" class="form-control" required>
+                </div>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
+                <button type="button" class="btn btn-secondary" onclick="closeTaskFormModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Task</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Reassign Modal -->
+<div id="reassignModal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 460px; padding: 22px; background: var(--bg-card);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h3 style="margin: 0;">Reassign Task</h3>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeReassignModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <p id="reassignTaskSummary" style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;"></p>
+        <form onsubmit="submitReassignForm(event)">
+            <input type="hidden" id="reassignTaskId">
+            <div class="form-group">
+                <label class="form-label">New Assigned Employee *</label>
+                <select id="reassignNewEmpId" class="form-control" required></select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Handover / Audit Remark (Optional)</label>
+                <textarea id="reassignRemark" class="form-control" rows="2" placeholder="Reason for reassignment..."></textarea>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px;">
+                <button type="button" class="btn btn-secondary" onclick="closeReassignModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Confirm Reassign</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Task Detail & Timeline Modal -->
+<div id="taskDetailModal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 720px; padding: 22px; background: var(--bg-card);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+            <span style="font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--text-muted);">Task Details &amp; Activity Log</span>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeTaskDetailModal()"><i class="fa-solid fa-xmark"></i> Close</button>
+        </div>
+        <div id="taskDetailBody"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/tasks.js?v=1.0"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        if (window.initTasksPage) window.initTasksPage();
+    });
+</script>
+{% endblock %}

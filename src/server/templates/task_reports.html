@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Task Reports - {{ branding.institution_name if branding else 'Corporate Hub' }}{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div id="taskPageAlert" style="display:none;"></div>
+
+    <div class="card" style="margin-bottom: 20px; padding: 16px 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+            <div>
+                <h3 style="margin: 0 0 4px 0;"><i class="fa-solid fa-chart-column" style="color: var(--accent-primary); margin-right: 8px;"></i>Task Management Reports</h3>
+                <p style="margin: 0; font-size: 13px; color: var(--text-muted);">Analyze overall completion performance, employee-wise workload distribution, and client-wise task history with instant CSV/Excel export.</p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <a href="/tasks" class="btn btn-secondary btn-sm"><i class="fa-solid fa-list-check"></i> All Tasks</a>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="exportTaskReportFile('csv')"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="exportTaskReportFile('xlsx')"><i class="fa-solid fa-file-excel"></i> Export Excel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card" style="margin-bottom: 18px; padding: 14px 20px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end;">
+            <div>
+                <label class="form-label" style="font-size: 11.5px;">Due Date From</label>
+                <input type="date" id="repStartDate" class="form-control" onchange="loadTaskReports()">
+            </div>
+            <div>
+                <label class="form-label" style="font-size: 11.5px;">Due Date To</label>
+                <input type="date" id="repEndDate" class="form-control" onchange="loadTaskReports()">
+            </div>
+            <div>
+                <label class="form-label" style="font-size: 11.5px;">Employee</label>
+                <select id="repFilterEmp" class="form-control" onchange="loadTaskReports()">
+                    <option value="">All Employees</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label" style="font-size: 11.5px;">Client</label>
+                <select id="repFilterClient" class="form-control" onchange="loadTaskReports()">
+                    <option value="">All Clients</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px;">
+        <div class="card stat-card" style="padding: 14px 16px;">
+            <p style="font-size: 11px; font-weight: 800; color: var(--text-muted); margin: 0;">TOTAL TASKS</p>
+            <div id="repTotal" style="font-size: 26px; font-weight: 800; margin-top: 4px;">0</div>
+        </div>
+        <div class="card stat-card" style="padding: 14px 16px;">
+            <p style="font-size: 11px; font-weight: 800; color: #475569; margin: 0;">PENDING</p>
+            <div id="repPending" style="font-size: 26px; font-weight: 800; color: #475569; margin-top: 4px;">0</div>
+        </div>
+        <div class="card stat-card" style="padding: 14px 16px;">
+            <p style="font-size: 11px; font-weight: 800; color: #1d4ed8; margin: 0;">IN PROGRESS</p>
+            <div id="repInProgress" style="font-size: 26px; font-weight: 800; color: #1d4ed8; margin-top: 4px;">0</div>
+        </div>
+        <div class="card stat-card" style="padding: 14px 16px;">
+            <p style="font-size: 11px; font-weight: 800; color: #b45309; margin: 0;">ON HOLD</p>
+            <div id="repOnHold" style="font-size: 26px; font-weight: 800; color: #b45309; margin-top: 4px;">0</div>
+        </div>
+        <div class="card stat-card" style="padding: 14px 16px;">
+            <p style="font-size: 11px; font-weight: 800; color: #047857; margin: 0;">COMPLETED</p>
+            <div id="repCompleted" style="font-size: 26px; font-weight: 800; color: #047857; margin-top: 4px;">0</div>
+        </div>
+        <div class="card stat-card" style="padding: 14px 16px;">
+            <p style="font-size: 11px; font-weight: 800; color: #dc2626; margin: 0;">OVERDUE</p>
+            <div id="repOverdue" style="font-size: 26px; font-weight: 800; color: #dc2626; margin-top: 4px;">0</div>
+        </div>
+    </div>
+
+    <!-- Employee-Wise Workload Report -->
+    <div class="card" style="padding: 18px 20px; margin-bottom: 20px;">
+        <h4 style="margin: 0 0 12px 0;">Employee-Wise Workload Report</h4>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Department</th>
+                        <th>Assigned</th>
+                        <th>Pending</th>
+                        <th>In Progress</th>
+                        <th>On Hold</th>
+                        <th>Completed</th>
+                        <th>Overdue</th>
+                        <th>Completion Rate</th>
+                    </tr>
+                </thead>
+                <tbody id="repEmployeeBody">
+                    <tr><td colspan="9" style="text-align: center; padding: 22px; color: var(--text-muted);">Loading workload report...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Client-Wise Task History Report -->
+    <div class="card" style="padding: 18px 20px;">
+        <h4 style="margin: 0 0 12px 0;">Client-Wise Task History Report</h4>
+        <div id="repClientHistoryWrap">
+            <p style="color: var(--text-muted);">Loading client history...</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/tasks.js?v=1.0"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        if (window.initTaskReportsPage) window.initTaskReportsPage();
+    });
+</script>
+{% endblock %}

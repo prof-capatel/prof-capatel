@@ -25,6 +25,7 @@ from src.database.models import (
     CompanyLocation,
     DesignationMaster,
     SalaryTemplate,
+    Task,
 )
 from src.database.session import get_db, seed_default_leave_types
 from src.server.tenant_middleware import get_current_tenant
@@ -155,6 +156,22 @@ def page_dashboard(
             .count()
         )
 
+    tasks_open_count = 0
+    tasks_overdue_count = 0
+    tasks_completed_count = 0
+    tasks_total_count = 0
+    if is_corporate:
+        now_ist = get_ist_now()
+        tenant_tasks = db.query(Task).filter(Task.tenant_id == current_tenant.id).all()
+        tasks_total_count = len(tenant_tasks)
+        for tk in tenant_tasks:
+            if (tk.status or "") == "Completed":
+                tasks_completed_count += 1
+            else:
+                tasks_open_count += 1
+                if tk.due_datetime and tk.due_datetime < now_ist:
+                    tasks_overdue_count += 1
+
     return render_template(
         request,
         "dashboard.html",
@@ -170,6 +187,10 @@ def page_dashboard(
             "member_label": member_label,
             "today_leaves_count": today_leaves_count,
             "pending_leaves_count": pending_leaves_count,
+            "tasks_open_count": tasks_open_count,
+            "tasks_overdue_count": tasks_overdue_count,
+            "tasks_completed_count": tasks_completed_count,
+            "tasks_total_count": tasks_total_count,
             "recent_logs": [r.to_dict() for r in recent_logs],
             "nodes": [n.to_dict() for n in nodes],
             "branding": branding,
@@ -954,5 +975,104 @@ def page_leave_management(
             "leave_types": [lt.to_dict() for lt in leave_types],
             "current_financial_year": current_fy,
             "available_financial_years": available_fys,
+        },
+    )
+
+
+def _require_corporate_task_page(request: Request, db: Session, fallback_tenant: Tenant):
+    """Auth and corporate-tenant guard for /clients, /tasks, and /tasks/reports views."""
+    emp_redirect = check_employee_portal_redirect(request, db)
+    if emp_redirect:
+        return None, None, emp_redirect
+
+    current_tenant, current_user = resolve_scoped_tenant_and_user(request, db, fallback_tenant)
+    if not current_user:
+        if current_tenant and current_tenant.slug:
+            return None, None, RedirectResponse(url=f"/login/{current_tenant.slug}", status_code=303)
+        return None, None, RedirectResponse(url="/saas", status_code=303)
+
+    if current_user.role not in ["SUPER_ADMIN", "TENANT_ADMIN"]:
+        return None, None, RedirectResponse(url="/dashboard", status_code=303)
+
+    t_type = (current_tenant.tenant_type or "educational").lower()
+    if t_type not in ["corporate", "company", "enterprise"]:
+        return None, None, RedirectResponse(
+            url="/dashboard?notice=Task+Management+is+available+for+corporate+workspaces+only.",
+            status_code=303,
+        )
+    return current_tenant, current_user, None
+
+
+@router.get("/clients", response_class=HTMLResponse)
+def page_clients(
+    request: Request,
+    db: Session = Depends(get_db),
+    fallback_tenant: Tenant = Depends(get_current_tenant),
+):
+    current_tenant, current_user, redirect_resp = _require_corporate_task_page(request, db, fallback_tenant)
+    if redirect_resp:
+        return redirect_resp
+
+    branding = get_branding_dict(db, current_tenant.id)
+    return render_template(
+        request,
+        "clients.html",
+        {
+            "page_title": "Clients & Customers",
+            "active_page": "clients",
+            "branding": branding,
+            "current_tenant": current_tenant.to_dict(),
+            "all_tenants": get_all_active_tenants(db) if current_user.role == "SUPER_ADMIN" else [],
+            "current_user": current_user.to_dict(),
+        },
+    )
+
+
+@router.get("/tasks", response_class=HTMLResponse)
+def page_tasks(
+    request: Request,
+    db: Session = Depends(get_db),
+    fallback_tenant: Tenant = Depends(get_current_tenant),
+):
+    current_tenant, current_user, redirect_resp = _require_corporate_task_page(request, db, fallback_tenant)
+    if redirect_resp:
+        return redirect_resp
+
+    branding = get_branding_dict(db, current_tenant.id)
+    return render_template(
+        request,
+        "tasks.html",
+        {
+            "page_title": "All Tasks & Assignments",
+            "active_page": "tasks",
+            "branding": branding,
+            "current_tenant": current_tenant.to_dict(),
+            "all_tenants": get_all_active_tenants(db) if current_user.role == "SUPER_ADMIN" else [],
+            "current_user": current_user.to_dict(),
+        },
+    )
+
+
+@router.get("/tasks/reports", response_class=HTMLResponse)
+def page_task_reports(
+    request: Request,
+    db: Session = Depends(get_db),
+    fallback_tenant: Tenant = Depends(get_current_tenant),
+):
+    current_tenant, current_user, redirect_resp = _require_corporate_task_page(request, db, fallback_tenant)
+    if redirect_resp:
+        return redirect_resp
+
+    branding = get_branding_dict(db, current_tenant.id)
+    return render_template(
+        request,
+        "task_reports.html",
+        {
+            "page_title": "Task Management Reports",
+            "active_page": "task-reports",
+            "branding": branding,
+            "current_tenant": current_tenant.to_dict(),
+            "all_tenants": get_all_active_tenants(db) if current_user.role == "SUPER_ADMIN" else [],
+            "current_user": current_user.to_dict(),
         },
     )

@@ -135,6 +135,9 @@ class Tenant(Base):
     payroll_batches = relationship("PayrollBatch", back_populates="tenant", cascade="all, delete-orphan")
     payroll_payslips = relationship("PayrollPayslip", back_populates="tenant", cascade="all, delete-orphan")
     geofence_breaches = relationship("EmployeeGeofenceBreach", back_populates="tenant", cascade="all, delete-orphan")
+    clients = relationship("Client", back_populates="tenant", cascade="all, delete-orphan")
+    tasks = relationship("Task", back_populates="tenant", cascade="all, delete-orphan")
+    task_activity_logs = relationship("TaskActivityLog", back_populates="tenant", cascade="all, delete-orphan")
 
     @property
     def saas_edition(self) -> str:
@@ -167,6 +170,11 @@ class Tenant(Base):
         """Maximum active office/branch locations allowed by SaaS edition (None = unlimited)."""
         return {"BASIC": 1, "SMART": 5}.get(self.saas_edition, None)
 
+    @property
+    def has_task_module(self) -> bool:
+        """Feature flag for Client & Task Management (currently open locally; ready to gate to PRO later)."""
+        return self.tenant_type in ("corporate", "company", "enterprise")
+
     def to_dict(self):
         t_uuid = self.uuid or self.slug
         admin_login_path = f"/auth/token-login/{t_uuid}/{self.admin_token}" if (t_uuid and self.admin_token) else None
@@ -187,6 +195,7 @@ class Tenant(Base):
             "saas_edition": self.saas_edition,
             "has_leave_module": self.has_leave_module,
             "has_payroll_module": self.has_payroll_module,
+            "has_task_module": self.has_task_module,
             "max_employees_limit": self.max_employees_limit,
             "max_locations_limit": self.max_locations_limit,
             "financial_year_start_month": self.financial_year_start_month or 4,
@@ -516,6 +525,7 @@ class Student(Base):
     salary_revisions = relationship("SalaryRevisionHistory", back_populates="student", cascade="all, delete-orphan")
     payslips = relationship("PayrollPayslip", back_populates="student", cascade="all, delete-orphan")
     geofence_breaches = relationship("EmployeeGeofenceBreach", back_populates="student", cascade="all, delete-orphan")
+    assigned_tasks = relationship("Task", back_populates="assignee", foreign_keys="[Task.assigned_to_emp_id]", cascade="all, delete-orphan")
 
     def to_dict(self):
         photos_list = []
@@ -1862,6 +1872,155 @@ class EmployeeGeofenceBreach(Base):
             "geofence_radius_meters": self.geofence_radius_meters,
             "status": self.status,
             "created_at": self.created_at.strftime("%Y-%m-%d %H:%M:%S") if self.created_at else None,
+        }
+
+
+class Client(Base):
+    """
+    Reusable Tenant-Scoped Client / Customer directory for corporate task assignments.
+    """
+    __tablename__ = "clients"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(150), nullable=False)
+    address = Column(Text, nullable=True)
+    mobile = Column(String(50), nullable=True)
+    email = Column(String(120), nullable=True)
+    is_active = Column(Boolean, default=True, nullable=False, index=True)
+    created_at = Column(DateTime, default=get_ist_now, nullable=False)
+    updated_at = Column(DateTime, default=get_ist_now, onupdate=get_ist_now, nullable=False)
+
+    __table_args__ = (
+        Index("ix_client_tenant_name", "tenant_id", "name"),
+        Index("ix_client_tenant_active", "tenant_id", "is_active"),
+    )
+
+    tenant = relationship("Tenant", back_populates="clients")
+    tasks = relationship("Task", back_populates="client", cascade="all, delete-orphan")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "tenant_id": self.tenant_id,
+            "name": self.name,
+            "address": self.address or "",
+            "mobile": self.mobile or "",
+            "email": self.email or "",
+            "is_active": bool(self.is_active),
+            "created_at": self.created_at.strftime("%Y-%m-%d %H:%M:%S") if self.created_at else None,
+            "updated_at": self.updated_at.strftime("%Y-%m-%d %H:%M:%S") if self.updated_at else None,
+        }
+
+
+class Task(Base):
+    """
+    Tenant-Scoped Client Work / Field Task assigned to an active employee.
+    """
+    __tablename__ = "tasks"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
+    client_id = Column(Integer, ForeignKey("clients.id", ondelete="CASCADE"), nullable=False, index=True)
+    assigned_to_emp_id = Column(Integer, ForeignKey("students.id", ondelete="CASCADE"), nullable=False, index=True)
+    title = Column(String(200), nullable=False)
+    description = Column(Text, nullable=True)
+    priority = Column(String(20), default="Medium", nullable=False, index=True)  # Low, Medium, High, Urgent
+    due_datetime = Column(DateTime, nullable=False, index=True)
+    status = Column(String(20), default="Pending", nullable=False, index=True)  # Pending, In Progress, On Hold, Completed
+    progress_percent = Column(Integer, default=0, nullable=False)
+    created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime, default=get_ist_now, nullable=False)
+    updated_at = Column(DateTime, default=get_ist_now, onupdate=get_ist_now, nullable=False)
+    completed_at = Column(DateTime, nullable=True)
+
+    __table_args__ = (
+        Index("ix_task_tenant_status", "tenant_id", "status"),
+        Index("ix_task_tenant_emp", "tenant_id", "assigned_to_emp_id"),
+        Index("ix_task_tenant_client", "tenant_id", "client_id"),
+        Index("ix_task_tenant_due", "tenant_id", "due_datetime"),
+    )
+
+    tenant = relationship("Tenant", back_populates="tasks")
+    client = relationship("Client", back_populates="tasks")
+    assignee = relationship("Student", back_populates="assigned_tasks", foreign_keys=[assigned_to_emp_id])
+    creator = relationship("User", foreign_keys=[created_by])
+    activity_logs = relationship(
+        "TaskActivityLog",
+        back_populates="task",
+        cascade="all, delete-orphan",
+        order_by="TaskActivityLog.timestamp.desc()",
+    )
+
+    def to_dict(self, now_ist: Optional[datetime] = None):
+        ref_now = now_ist or get_ist_now()
+        is_overdue = bool(
+            self.due_datetime
+            and (self.status or "") != "Completed"
+            and self.due_datetime < ref_now
+        )
+        return {
+            "id": self.id,
+            "tenant_id": self.tenant_id,
+            "client_id": self.client_id,
+            "client": self.client.to_dict() if self.client else None,
+            "client_name": self.client.name if self.client else "",
+            "assigned_to_emp_id": self.assigned_to_emp_id,
+            "assigned_to_name": self.assignee.name if self.assignee else "",
+            "assigned_to_code": self.assignee.roll_number if self.assignee else "",
+            "title": self.title,
+            "description": self.description or "",
+            "priority": self.priority or "Medium",
+            "due_datetime": self.due_datetime.strftime("%Y-%m-%d %H:%M:%S") if self.due_datetime else None,
+            "due_iso": self.due_datetime.strftime("%Y-%m-%dT%H:%M") if self.due_datetime else None,
+            "status": self.status or "Pending",
+            "progress_percent": int(self.progress_percent or 0),
+            "is_overdue": is_overdue,
+            "created_by": self.created_by,
+            "created_by_name": self.creator.full_name if self.creator else "Admin",
+            "created_at": self.created_at.strftime("%Y-%m-%d %H:%M:%S") if self.created_at else None,
+            "updated_at": self.updated_at.strftime("%Y-%m-%d %H:%M:%S") if self.updated_at else None,
+            "completed_at": self.completed_at.strftime("%Y-%m-%d %H:%M:%S") if self.completed_at else None,
+        }
+
+
+class TaskActivityLog(Base):
+    """
+    Chronological immutable audit log for task creation, status/progress changes, remarks, and reassignments.
+    """
+    __tablename__ = "task_activity_logs"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
+    task_id = Column(Integer, ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False, index=True)
+    updated_by_id = Column(Integer, nullable=True)
+    updated_by_role = Column(String(20), nullable=False)  # admin, employee
+    action_type = Column(String(30), nullable=False, index=True)  # created, status_change, progress_update, remark, reassigned
+    old_value = Column(Text, nullable=True)
+    new_value = Column(Text, nullable=True)
+    remark = Column(Text, nullable=True)
+    timestamp = Column(DateTime, default=get_ist_now, nullable=False, index=True)
+
+    __table_args__ = (
+        Index("ix_task_log_tenant_task", "tenant_id", "task_id"),
+        Index("ix_task_log_task_ts", "task_id", "timestamp"),
+    )
+
+    tenant = relationship("Tenant", back_populates="task_activity_logs")
+    task = relationship("Task", back_populates="activity_logs")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "tenant_id": self.tenant_id,
+            "task_id": self.task_id,
+            "updated_by_id": self.updated_by_id,
+            "updated_by_role": self.updated_by_role,
+            "action_type": self.action_type,
+            "old_value": self.old_value or "",
+            "new_value": self.new_value or "",
+            "remark": self.remark or "",
+            "timestamp": self.timestamp.strftime("%Y-%m-%d %H:%M:%S") if self.timestamp else None,
         }
 
 

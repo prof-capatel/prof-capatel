@@ -8,7 +8,7 @@ from datetime import datetime, date, timedelta
 from typing import Optional, List, Dict, Any
 
 from fastapi import APIRouter, HTTPException, Depends, Request, Response, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_, func, extract
 
@@ -34,6 +34,7 @@ from src.server.tenant_middleware import resolve_tenant
 from src.server.routes.api_leave import get_or_create_leave_balance
 from src.core.payroll_engine import number_to_words_inr, calculate_employee_payroll
 from src.services.attendance_service import AttendanceService
+from src.services.task_service import TaskService
 from src.utils.auth_utils import hash_password, verify_password
 from src.utils.timezone import get_ist_now
 from src.utils.financial_year import get_financial_year_info, parse_financial_year_code
@@ -1252,5 +1253,88 @@ def get_employee_compensation(
             "hourly_rate": float(student.hourly_rate or 0.0),
             "annual_ctc": float(student.monthly_base_salary or 0.0) * 12.0,
         },
+    }
+
+
+# --------------------------------------------------------------------------
+# Employee-Scoped Assigned Tasks APIs (Mobile App Ready)
+# --------------------------------------------------------------------------
+
+class EmployeeTaskUpdatePayload(BaseModel):
+    status: Optional[str] = None
+    progress_percent: Optional[int] = Field(None, ge=0, le=100)
+    remark: Optional[str] = ""
+
+
+@router.get("/tasks")
+def get_employee_assigned_tasks(
+    include_completed: bool = True,
+    student: Student = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    """
+    Returns tasks assigned to the logged-in employee scoped strictly to their tenant,
+    sorted by priority & due_datetime, including linked client contact details and activity logs.
+    """
+    if student.tenant:
+        TaskService.ensure_corporate_tenant(student.tenant)
+    svc = TaskService(db)
+    tasks = svc.list_employee_tasks(
+        tenant_id=student.tenant_id,
+        emp_id=student.id,
+        include_completed=include_completed,
+    )
+    return {
+        "status": "success",
+        "employee_id": student.id,
+        "tenant_id": student.tenant_id,
+        "tasks": tasks,
+    }
+
+
+@router.get("/tasks/{task_id}")
+def get_employee_assigned_task_detail(
+    task_id: int,
+    student: Student = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    if student.tenant:
+        TaskService.ensure_corporate_tenant(student.tenant)
+    svc = TaskService(db)
+    task = svc.get_employee_task_detail(
+        tenant_id=student.tenant_id,
+        emp_id=student.id,
+        task_id=task_id,
+    )
+    return {"status": "success", "task": task}
+
+
+@router.patch("/tasks/{task_id}")
+@router.post("/tasks/{task_id}")
+def update_employee_assigned_task(
+    task_id: int,
+    payload: EmployeeTaskUpdatePayload,
+    student: Student = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    """
+    Allows the assigned employee to update task status (Pending/In Progress/On Hold/Completed),
+    progress_percent (0-100), and remark. Inserts task_activity_logs & updates completed_at.
+    """
+    if student.tenant:
+        TaskService.ensure_corporate_tenant(student.tenant)
+    svc = TaskService(db)
+    task = svc.update_employee_task(
+        tenant_id=student.tenant_id,
+        emp_id=student.id,
+        task_id=task_id,
+        status_value=payload.status,
+        progress_percent=payload.progress_percent,
+        remark=payload.remark,
+    )
+    return {
+        "status": "success",
+        "message": f"Task updated to {task['status']} ({task['progress_percent']}%).",
+        "task": task,
     }
 

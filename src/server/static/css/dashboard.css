@@ -428,6 +428,16 @@ body {
   width: 100%;
 }
 
+.stats-grid.dashboard-4card-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 1200px) {
+  .stats-grid.dashboard-4card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .stat-card {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -831,6 +841,100 @@ body {
   background: var(--bg-subtle);
 }
 
+/* Compact Density for Employee / Member Directory Table */
+#studentsTable th {
+  padding: 9px 6px;
+  font-size: 10.5px;
+  letter-spacing: 0.35px;
+}
+
+#studentsTable td {
+  padding: 6px 6px;
+  font-size: 12.5px;
+  vertical-align: middle;
+}
+
+#studentsTable .dir-profile-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+#studentsTable .feed-avatar {
+  width: 30px;
+  height: 30px;
+  font-size: 12px;
+}
+
+#studentsTable .dir-profile-name {
+  display: block;
+  color: var(--text-heading);
+  font-size: 12.5px;
+  line-height: 1.25;
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#studentsTable .dir-profile-email {
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--text-muted);
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#studentsTable .badge {
+  padding: 3px 7px;
+  font-size: 11px;
+  gap: 4px;
+}
+
+#studentsTable .dir-badge-text,
+#studentsTable .dir-text-truncate {
+  display: inline-block;
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+#studentsTable .dir-photos-wrap {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+#studentsTable .photo-thumb-item {
+  width: 26px;
+  height: 26px;
+}
+
+#studentsTable .dir-actions {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+#studentsTable .dir-action-btn {
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  flex-shrink: 0;
+}
+
 /* ==========================================================
    Badges & Pills
    ========================================================== */
@@ -878,7 +982,9 @@ code {
 .card-body > p,
 .modal-body > p,
 .guide-step-desc,
-.guide-card p {
+.guide-card p,
+.task-desc,
+.task-activity-remark {
   text-align: justify;
   text-justify: inter-word;
 }

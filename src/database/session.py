@@ -40,6 +40,9 @@ from src.database.models import (
     PayrollBatch,
     PayrollPayslip,
     EmployeeGeofenceBreach,
+    Client,
+    Task,
+    TaskActivityLog,
 )
 from src.utils.auth_utils import hash_password
 
