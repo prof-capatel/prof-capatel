@@ -1,3 +1,4 @@
+from pathlib import Path
 from fastapi import APIRouter, Request, Depends, Response
 from fastapi.responses import HTMLResponse, RedirectResponse, PlainTextResponse
 from sqlalchemy.orm import Session
@@ -483,6 +484,14 @@ def page_privacy_policy(request: Request, db: Session = Depends(get_db)):
         page_title="Privacy Policy | Curiosity HUB Attendance SaaS",
     )
     return render_template(request, "privacy_policy.html", ctx)
+
+
+@router.get("/delete-account.html", response_class=HTMLResponse)
+@router.get("/delete-account", response_class=HTMLResponse)
+def page_delete_account():
+    """Public Google Play Account & Data Deletion Request page."""
+    static_file = Path(__file__).resolve().parent.parent / "static" / "delete-account.html"
+    return HTMLResponse(content=static_file.read_text(encoding="utf-8"))
 
 
 @router.get("/terms", response_class=HTMLResponse)
