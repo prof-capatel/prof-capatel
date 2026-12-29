@@ -19,7 +19,7 @@
   <p class="meta">
     <strong>App Name:</strong> Biometric Attendance System (curiosityhub.co.in)<br />
     <strong>Developer:</strong> Bijal Varia<br />
-    <strong>Effective Date:</strong> December 17, 2026<br />
+    <strong>Effective Date:</strong> December 29, 2026<br />
     <strong>Contact Email:</strong> <a href="mailto:bijal.varia88@gmail.com">bijal.varia88@gmail.com</a>
   </p>
 
@@ -40,24 +40,25 @@
     <li><strong>Account &amp; Profile Information:</strong> Name, email address, phone number, employee ID, organization/company name, branch, department, and role.</li>
     <li><strong>Location Data (GPS):</strong> Precise device location (foreground only, while using the app) to verify that an employee is physically inside an authorized branch or geofence during check-in and check-out. We do not track your location continuously in the background unless explicitly enabled by your organization for field-force features.</li>
     <li><strong>Camera &amp; Facial Recognition Data:</strong> Camera access is used to capture a live selfie during attendance check-in/check-out for identity verification and proxy prevention. Facial images or biometric templates are used solely to verify attendance for your employer/organization and are stored securely on our servers.</li>
-    <li><strong>Attendance, Leave &amp; Payroll Records:</strong> Check-in/check-out timestamps, shift schedules, leave requests, and salary/payroll calculation data managed by your organization's administrator.</li>
+    <li><strong>Attendance, Leave, Task &amp; Payroll Records:</strong> Check-in/check-out timestamps, shift schedules, leave requests, assigned tasks, and salary/payroll calculation data managed by your organization's administrator.</li>
+    <li><strong>Push Notification Device Tokens (FCM):</strong> The app uses <strong>Firebase Cloud Messaging (FCM)</strong> to generate and store a unique device push token strictly for delivering task assignment/update alerts and attendance notifications to your device. This token is removed when you sign out or request account deletion and is never used for advertising or cross-app tracking.</li>
     <li><strong>Device &amp; Log Data:</strong> Device model, operating system version, IP address, app version, and crash/error diagnostics to maintain stability and security.</li>
   </ul>
 
   <h2>2. How We Use Your Information</h2>
   <ul>
     <li>To authenticate users and verify attendance via GPS geofencing and face recognition.</li>
-    <li>To manage employee shifts, branch transfers, leave balances, and payroll reports for authorized organization administrators.</li>
+    <li>To manage employee shifts, branch transfers, leave balances, client task updates, and payroll reports for authorized organization administrators.</li>
     <li>To provide multi-tenant data isolation so each organization can only access its own records.</li>
     <li>To diagnose technical issues, prevent fraud or proxy attendance, and improve app performance.</li>
-    <li>To communicate important service notices, OTP verification codes, or support responses.</li>
+    <li>To deliver task and attendance push notifications, important service notices, OTP verification codes, or support responses.</li>
   </ul>
 
   <h2>3. Third-Party Services</h2>
   <p>The app may use standard third-party services that collect limited technical information necessary to operate the app:</p>
   <ul>
     <li><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Play Services</a></li>
-    <li><a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Google Analytics / Firebase (if enabled for crash reporting or notifications)</a></li>
+    <li><a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase Cloud Messaging (FCM)</a> — used strictly for delivering push notifications (task alerts and attendance updates) via an app device token.</li>
   </ul>
 
   <h2>4. Data Security &amp; Encryption</h2>

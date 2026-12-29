@@ -22,15 +22,16 @@
 
     <div class="card mt-3">
       <h2>1. Information We Process</h2>
-      <p>To operate face attendance, branch GPS verification, leave workflows, and monthly payroll, Curiosity HUB processes:</p>
+      <p>To operate face attendance, branch GPS verification, leave workflows, client tasks, and monthly payroll, Curiosity HUB processes:</p>
       <ul style="padding-left:18px;color:var(--text);">
         <li><strong>Account Details:</strong> Administrator and employee names, email addresses, mobile numbers, organization names, branches, departments, designations, and shift schedules.</li>
         <li><strong>Attendance &amp; Location Records:</strong> Check-in and check-out timestamps and foreground GPS coordinates captured during mobile attendance verification when enabled for an employee's branch.</li>
         <li><strong>Biometric Verification Data:</strong> Enrolled face samples and derived 128-dimensional numerical face templates used to verify identity within your organization's isolated workspace.</li>
+        <li><strong>Push Notification Tokens (FCM):</strong> The mobile app uses Firebase Cloud Messaging (FCM) to store a device token strictly for delivering task and attendance notifications (removed on sign-out or account deletion).</li>
       </ul>
 
       <h2 class="mt-3">2. How Information Is Used</h2>
-      <p>Data is processed solely to provide attendance tracking, leave management, and payroll software for your organization. Curiosity HUB does not sell, rent, or share personal or biometric records with third-party advertisers.</p>
+      <p>Data is processed solely to provide attendance tracking, leave management, task notifications, and payroll software for your organization. Curiosity HUB does not sell, rent, or share personal or biometric records with third-party advertisers.</p>
 
       <h2 class="mt-3">3. Data Isolation, Security &amp; Transport</h2>
       <p>Traffic between clients and servers uses HTTPS (TLS) encryption. Each organization operates in a tenant-isolated workspace separated by organization keys.</p>
